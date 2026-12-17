@@ -19,7 +19,8 @@
     "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,md,yml,yaml}\"",
     "test": "npm test --workspaces",
     "test:unit": "npm run test:unit --workspace=apps/server",
-    "test:boundaries": "npm run test:boundaries --workspace=apps/server"
+    "test:boundaries": "npm run test:boundaries --workspace=apps/server",
+    "test:realtime": "npm run test:realtime --workspace=apps/server"
   },
   "devDependencies": {
     "@eslint/js": "^9.18.0",

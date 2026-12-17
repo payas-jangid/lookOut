@@ -12,7 +12,8 @@
     "prisma:deploy": "prisma migrate deploy --schema=prisma/schema.prisma",
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
-    "test:boundaries": "vitest run tests/boundaries"
+    "test:boundaries": "vitest run tests/boundaries",
+    "test:realtime": "vitest run --config vitest.realtime.config.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
