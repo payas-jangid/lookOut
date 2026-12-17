@@ -114,11 +114,19 @@ export function App() {
 
     let closedIntentionally = false;
     let socket: WebSocket | null = null;
+    let connectTimer: ReturnType<typeof setTimeout> | null = null;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
     const connect = () => {
+      if (closedIntentionally) return;
       socket = new WebSocket(buildWebSocketUrl(token));
-      socket.onopen = () => setWsConnected(true);
+      socket.onopen = () => {
+        if (closedIntentionally) {
+          socket?.close();
+          return;
+        }
+        setWsConnected(true);
+      };
       socket.onclose = () => {
         setWsConnected(false);
         if (!closedIntentionally) {
@@ -147,12 +155,16 @@ export function App() {
       };
     };
 
-    connect();
+    // Defer 1 tick so React StrictMode test-unmount does not abort an in-flight handshake
+    connectTimer = setTimeout(connect, 0);
 
     return () => {
       closedIntentionally = true;
+      if (connectTimer) clearTimeout(connectTimer);
       if (reconnectTimer) clearTimeout(reconnectTimer);
-      socket?.close();
+      if (socket && socket.readyState === WebSocket.OPEN) {
+        socket.close();
+      }
     };
   }, [token, user, refreshFeedOnly]);
 
@@ -306,7 +318,7 @@ export function App() {
                   className={`tab-chip ${activeWatchlistId === '' ? 'active' : ''}`}
                   onClick={() => setActiveWatchlistId('')}
                 >
-                  All Stories ({totalClusters})
+                  All Stories
                 </button>
                 {watchlists.map((wl) => (
                   <button
@@ -323,8 +335,10 @@ export function App() {
               </div>
 
               <div className="search-controls">
+                <span className="mono-tag">{totalClusters} stories</span>
                 <input
                   className="input"
+                  name="cluster-search"
                   type="search"
                   placeholder="Search clusters..."
                   value={searchQuery}
