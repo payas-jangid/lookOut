@@ -19,6 +19,7 @@ import type {
   AlertRuleRepositoryPort,
   CachePort,
   ClusterRepositoryPort,
+  RealtimeEventBusPort,
   SourceRepositoryPort,
   WatchlistRepositoryPort,
 } from '../ports/index.js';
@@ -74,6 +75,7 @@ export class IngestService {
     private readonly clusters: ClusterRepositoryPort,
     private readonly alertHits: AlertHitRepositoryPort,
     private readonly cache: CachePort,
+    private readonly eventBus?: RealtimeEventBusPort,
   ) {}
 
   async ingestBatch(input: {
@@ -209,6 +211,7 @@ export class IngestService {
 
       let cluster: ClusterRecord;
       let persistedArticle: ArticleRecord;
+      let isNewCluster = false;
 
       if (matchedClusterId) {
         const currentMembers = await this.clusters.getClusterArticles(matchedClusterId);
@@ -270,6 +273,7 @@ export class IngestService {
         cluster = res.cluster;
         persistedArticle = res.article;
         createdClusterCount += 1;
+        isNewCluster = true;
       }
 
       ingestedCount += 1;
@@ -279,6 +283,15 @@ export class IngestService {
       }
       sameSourceBloom.add(urlHash);
       lsh.insert(persistedArticle.id, minhashSig);
+
+      if (this.eventBus) {
+        await this.eventBus.publish({
+          type: 'cluster.updated',
+          userId: input.userId,
+          cluster,
+          isNew: isNewCluster,
+        });
+      }
 
       const ruleMatches = ruleEngine.evaluate(combined);
       for (const match of ruleMatches) {
@@ -292,6 +305,13 @@ export class IngestService {
         });
         if (hitRes.created) {
           createdAlerts.push(hitRes.hit);
+          if (this.eventBus) {
+            await this.eventBus.publish({
+              type: 'alert.created',
+              userId: input.userId,
+              alert: hitRes.hit,
+            });
+          }
         }
       }
     }
