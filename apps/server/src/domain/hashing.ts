@@ -71,21 +71,21 @@ export function murmur3_32(input: string, seed = 0): number {
     h1 = (Math.imul(h1, 5) + 0xe6546b64) >>> 0;
   }
 
-  let k1 = 0;
   const tailIdx = nBlocks << 2;
-  switch (len & 3) {
-    case 3:
+  const rem = len & 3;
+  if (rem > 0) {
+    let k1 = 0;
+    if (rem === 3) {
       k1 ^= (data[tailIdx + 2]! & 0xff) << 16;
-    // falls through
-    case 2:
+    }
+    if (rem >= 2) {
       k1 ^= (data[tailIdx + 1]! & 0xff) << 8;
-    // falls through
-    case 1:
-      k1 ^= data[tailIdx]! & 0xff;
-      k1 = Math.imul(k1, c1);
-      k1 = rotl32(k1, 15);
-      k1 = Math.imul(k1, c2);
-      h1 ^= k1;
+    }
+    k1 ^= data[tailIdx]! & 0xff;
+    k1 = Math.imul(k1, c1);
+    k1 = rotl32(k1, 15);
+    k1 = Math.imul(k1, c2);
+    h1 ^= k1;
   }
 
   h1 ^= len;

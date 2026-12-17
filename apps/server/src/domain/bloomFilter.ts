@@ -130,9 +130,9 @@ export class BloomFilter {
   }
 
   private hashPair(key: string): [number, number] {
-    const h1 = murmur3_32(key, 0);
-    // Ensure h2 is odd & non-zero so step sizes cycle cleanly across bitCount
-    const h2 = murmur3_32(key, 0x9e3779b9) | 1;
+    const h1 = murmur3_32(key, 0) >>> 0;
+    // Ensure h2 is positive unsigned odd integer so step sizes cycle cleanly across bitCount
+    const h2 = (murmur3_32(key, 0x9e3779b9) | 1) >>> 0;
     return [h1, h2];
   }
 }
