@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
     "test:boundaries": "vitest run tests/boundaries",
-    "test:realtime": "vitest run --config vitest.realtime.config.ts"
+    "test:realtime": "vitest run --config vitest.realtime.config.ts",
+    "bench": "tsx src/benchmarks/runBenchmarks.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
