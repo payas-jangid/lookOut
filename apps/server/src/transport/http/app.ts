@@ -11,6 +11,7 @@ import type { AlertRuleService } from '../../application/useCases/alertRuleServi
 import type { AuthService } from '../../application/useCases/authService.js';
 import type { FeedService } from '../../application/useCases/feedService.js';
 import type { IngestService } from '../../application/useCases/ingestService.js';
+import type { PollSourceService } from '../../application/useCases/pollSourceService.js';
 import type { SourceService } from '../../application/useCases/sourceService.js';
 import type { WatchlistService } from '../../application/useCases/watchlistService.js';
 import { createAuthMiddleware } from './middleware/authMiddleware.js';
@@ -30,6 +31,7 @@ export interface ApiServices {
   readonly alertRuleService: AlertRuleService;
   readonly ingestService: IngestService;
   readonly feedService: FeedService;
+  readonly pollSourceService?: PollSourceService;
 }
 
 export interface CreateAppDeps {
@@ -75,7 +77,11 @@ export function createApp(deps: CreateAppDeps): Express {
     const v1 = express.Router();
 
     v1.use('/auth', createAuthRouter(deps.api.authService, deps.api.tokens));
-    v1.use('/sources', requireAuth, createSourceRouter(deps.api.sourceService));
+    v1.use(
+      '/sources',
+      requireAuth,
+      createSourceRouter(deps.api.sourceService, deps.api.pollSourceService),
+    );
     v1.use(
       '/',
       requireAuth,

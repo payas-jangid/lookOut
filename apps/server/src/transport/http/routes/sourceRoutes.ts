@@ -1,10 +1,14 @@
 import { Router } from 'express';
+import type { PollSourceService } from '../../../application/useCases/pollSourceService.js';
 import type { SourceService } from '../../../application/useCases/sourceService.js';
 import { asyncHandler } from '../middleware/asyncHandler.js';
 import { requireAuthUser, type AuthenticatedRequest } from '../middleware/authMiddleware.js';
 import { createSourceSchema, updateSourceSchema } from '../validation/schemas.js';
 
-export function createSourceRouter(sourceService: SourceService): Router {
+export function createSourceRouter(
+  sourceService: SourceService,
+  pollSourceService?: PollSourceService,
+): Router {
   const router = Router();
 
   router.get(
@@ -47,6 +51,17 @@ export function createSourceRouter(sourceService: SourceService): Router {
       res.status(204).send();
     }),
   );
+
+  if (pollSourceService) {
+    router.post(
+      '/:id/poll',
+      asyncHandler(async (req: AuthenticatedRequest, res) => {
+        const auth = requireAuthUser(req);
+        const outcome = await pollSourceService.pollSource(req.params.id ?? '', auth.userId);
+        res.status(200).json({ outcome });
+      }),
+    );
+  }
 
   return router;
 }
