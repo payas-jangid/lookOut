@@ -58,7 +58,7 @@ See [`PLAN.md`](./PLAN.md) for architectural guardrails, layer boundaries, and d
 | Phase       | Scope                                                                     | Status   |
 | :---------- | :------------------------------------------------------------------------ | :------- |
 | **Phase 0** | Foundation, Docker Compose, `/health` & `/ready`, Boundary Rules, CI      | Complete |
-| **Phase 1** | Pure Domain & DSA Engine (Bloom, MinHash/LSH, SimHash, DSU, Aho-Corasick) | Pending  |
+| **Phase 1** | Pure Domain & DSA Engine (Bloom, MinHash/LSH, SimHash, DSU, Aho-Corasick) | Complete |
 | **Phase 2** | Persistence (Prisma), Ports/Adapters, Auth & REST API                     | Pending  |
 | **Phase 3** | Pluggable Feed Ingestion Workers & Real-Time `ws` Alerts                  | Pending  |
 | **Phase 4** | Rate Limiting, Observability & k6 Load Benchmarks                         | Pending  |
