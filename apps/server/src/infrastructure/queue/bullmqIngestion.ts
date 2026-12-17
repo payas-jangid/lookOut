@@ -12,6 +12,7 @@ export const POLL_QUEUE_NAME = 'lookout-source-polls';
 export function createBullMqConnection(redisUrl: string): Redis {
   const conn = new Redis(redisUrl, {
     maxRetriesPerRequest: null,
+    enableReadyCheck: false,
     lazyConnect: true,
   });
   conn.on('error', () => {});
