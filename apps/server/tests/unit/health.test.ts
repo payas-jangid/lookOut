@@ -1,7 +1,12 @@
-import request from 'supertest';
+import inject, { type DispatchFunc } from 'light-my-request';
 import { describe, expect, it } from 'vitest';
 import type { ReadinessProbePort } from '../../src/application/ports/index.js';
-import { SERVICE_NAME, evaluateReadiness } from '../../src/domain/index.js';
+import {
+  SERVICE_NAME,
+  evaluateReadiness,
+  type LivenessReport,
+  type ReadinessReport,
+} from '../../src/domain/index.js';
 import { InMemoryDependencyProbe } from '../../src/infrastructure/health/inMemoryProbe.js';
 import { NoopLogger } from '../../src/infrastructure/logger/pinoLogger.js';
 import { createApp } from '../../src/transport/http/app.js';
@@ -48,11 +53,13 @@ describe('HTTP health and readiness routes', () => {
       readinessProbes: [],
     });
 
-    const res = await request(app).get('/health');
-    expect(res.status).toBe(200);
-    expect(res.body.status).toBe('ok');
-    expect(res.body.service).toBe(SERVICE_NAME);
-    expect(typeof res.body.uptimeSeconds).toBe('number');
+    const res = await inject(app as unknown as DispatchFunc, { method: 'GET', url: '/health' });
+    const body = res.json<LivenessReport>();
+
+    expect(res.statusCode).toBe(200);
+    expect(body.status).toBe('ok');
+    expect(body.service).toBe(SERVICE_NAME);
+    expect(typeof body.uptimeSeconds).toBe('number');
   });
 
   it('GET /ready returns 200 when all probes succeed and 503 when a probe fails', async () => {
@@ -63,17 +70,20 @@ describe('HTTP health and readiness routes', () => {
       logger: new NoopLogger(),
       readinessProbes: [pgProbe, redisProbe],
     });
+    const dispatch = app as unknown as DispatchFunc;
 
-    const healthyRes = await request(app).get('/ready');
-    expect(healthyRes.status).toBe(200);
-    expect(healthyRes.body.status).toBe('ready');
+    const healthyRes = await inject(dispatch, { method: 'GET', url: '/ready' });
+    const healthyBody = healthyRes.json<ReadinessReport>();
+    expect(healthyRes.statusCode).toBe(200);
+    expect(healthyBody.status).toBe('ready');
 
     redisProbe.setStatus('down', 'Connection refused');
-    const degradedRes = await request(app).get('/ready');
-    expect(degradedRes.status).toBe(503);
-    expect(degradedRes.body.status).toBe('not_ready');
-    expect(degradedRes.body.checks.redis.status).toBe('down');
-    expect(degradedRes.body.checks.redis.detail).toBe('Connection refused');
+    const degradedRes = await inject(dispatch, { method: 'GET', url: '/ready' });
+    const degradedBody = degradedRes.json<ReadinessReport>();
+    expect(degradedRes.statusCode).toBe(503);
+    expect(degradedBody.status).toBe('not_ready');
+    expect(degradedBody.checks.redis?.status).toBe('down');
+    expect(degradedBody.checks.redis?.detail).toBe('Connection refused');
   });
 
   it('GET /ready isolates unexpected probe exceptions as down instead of throwing 500', async () => {
@@ -89,10 +99,11 @@ describe('HTTP health and readiness routes', () => {
       readinessProbes: [new InMemoryDependencyProbe('postgres', 'up'), throwingProbe],
     });
 
-    const res = await request(app).get('/ready');
-    expect(res.status).toBe(503);
-    expect(res.body.status).toBe('not_ready');
-    expect(res.body.checks.redis.status).toBe('down');
-    expect(res.body.checks.redis.detail).toBe('Unexpected socket timeout');
+    const res = await inject(app as unknown as DispatchFunc, { method: 'GET', url: '/ready' });
+    const body = res.json<ReadinessReport>();
+    expect(res.statusCode).toBe(503);
+    expect(body.status).toBe('not_ready');
+    expect(body.checks.redis?.status).toBe('down');
+    expect(body.checks.redis?.detail).toBe('Unexpected socket timeout');
   });
 });
