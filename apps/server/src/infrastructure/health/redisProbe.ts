@@ -4,34 +4,50 @@ import type { DependencyCheckResult } from '../../domain/index.js';
 
 export class RedisReadinessProbe implements ReadinessProbePort {
   public readonly name = 'redis';
-  private readonly client: Redis;
+  private client: Redis;
 
   constructor(
-    redisUrl: string,
-    private readonly timeoutMs = 2000,
+    private readonly redisUrl: string,
+    private readonly timeoutMs = 5000,
   ) {
-    this.client = new Redis(redisUrl, {
+    this.client = this.createClient();
+  }
+
+  private createClient(): Redis {
+    const client = new Redis(this.redisUrl, {
       lazyConnect: true,
+      enableReadyCheck: false,
       maxRetriesPerRequest: 1,
-      connectTimeout: timeoutMs,
-      enableOfflineQueue: false,
+      connectTimeout: this.timeoutMs,
+      retryStrategy: (times) => (times <= 1 ? 150 : null),
     });
     // Prevent unhandled error event noise when Redis is temporarily offline
-    this.client.on('error', () => {});
+    client.on('error', () => {});
+    return client;
   }
 
   async check(): Promise<DependencyCheckResult> {
     const start = Date.now();
     try {
-      if (this.client.status === 'wait') {
-        await this.client.connect();
+      if (this.client.status === 'end' || this.client.status === 'close') {
+        this.client.disconnect();
+        this.client = this.createClient();
       }
+
+      const runPing = async (): Promise<string> => {
+        if (this.client.status === 'wait') {
+          await this.client.connect();
+        }
+        return this.client.ping();
+      };
+
       const pong = await Promise.race([
-        this.client.ping(),
+        runPing(),
         new Promise<never>((_, reject) =>
           setTimeout(() => reject(new Error('Redis probe timed out')), this.timeoutMs),
         ),
       ]);
+
       return {
         name: this.name,
         status: pong === 'PONG' ? 'up' : 'down',
