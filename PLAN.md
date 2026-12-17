@@ -69,11 +69,11 @@ lookOut/
 
 ### Phase 1 — Pure Domain & DSA Engine (`feat/phase-1-domain-dsa`)
 
-- [ ] Implement URL canonicalizer and configurable Bloom Filter
-- [ ] Implement text shingler, MinHash + LSH buckets, and 64-bit SimHash near-duplicate detection
-- [ ] Implement Union-Find (DSU) story cluster builder and cross-source velocity ranker
-- [ ] Implement Aho-Corasick multi-pattern automaton with include/exclude keyword rule evaluation
-- [ ] Add thorough unit tests and labeled duplicate-detection + rule-matching eval suite
+- [x] Implement URL canonicalizer and configurable Bloom Filter
+- [x] Implement text shingler, MinHash + LSH buckets, and 64-bit SimHash near-duplicate detection
+- [x] Implement Union-Find (DSU) story cluster builder and cross-source velocity ranker
+- [x] Implement Aho-Corasick multi-pattern automaton with include/exclude keyword rule evaluation
+- [x] Add thorough unit tests and labeled duplicate-detection + rule-matching eval suite
 
 ### Phase 2 — Persistence, Auth & REST API (`feat/phase-2-persistence-api`)
 
