@@ -62,18 +62,27 @@ See [`PLAN.md`](./PLAN.md) for architectural guardrails, layer boundaries, and d
 | **Phase 2** | Persistence (Prisma), Ports/Adapters, Auth & REST API                     | Complete |
 | **Phase 3** | Pluggable Feed Ingestion Workers & Real-Time `ws` Alerts                  | Complete |
 | **Phase 4** | Rate Limiting, Observability & k6 Load Benchmarks                         | Complete |
-| **Phase 5** | Thin React Watchlist & Cluster UI                                         | Pending  |
+| **Phase 5** | Thin React Watchlist & Cluster UI                                         | Complete |
 | **Phase 6** | Production Deployment (`DEPLOY.md`) & Final Verification                  | Pending  |
 
 ---
 
 ## Local Development
 
+Full Postgres + Redis stack:
+
 ```bash
 cp .env.example .env
 docker compose up -d
 npm install
 npm run dev
+```
+
+Zero-dependency offline instant demo (in-memory storage + Web UI):
+
+```bash
+npm run dev:demo   # Terminal 1: API & WebSocket server
+npm run dev:web    # Terminal 2: React Watchlist UI (Vite)
 ```
 
 Run checks:

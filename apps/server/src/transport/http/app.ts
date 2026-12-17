@@ -53,6 +53,7 @@ export interface CreateAppDeps {
   readonly metrics?: MetricsPort;
   readonly rateLimit?: RateLimitConfig;
   readonly isDraining?: () => boolean;
+  readonly corsOrigins?: readonly string[];
 }
 
 export function createApp(deps: CreateAppDeps): Express {
@@ -60,6 +61,26 @@ export function createApp(deps: CreateAppDeps): Express {
 
   app.disable('x-powered-by');
   app.use(correlationIdMiddleware);
+
+  if (deps.corsOrigins && deps.corsOrigins.length > 0) {
+    const allowed = new Set(deps.corsOrigins);
+    const allowAll = allowed.has('*');
+    app.use((req, res, next) => {
+      const origin = req.headers.origin;
+      if (origin && (allowAll || allowed.has(origin))) {
+        res.setHeader('Access-Control-Allow-Origin', allowAll ? '*' : origin);
+        res.setHeader('Vary', 'Origin');
+        res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+        res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Request-Id');
+      }
+      if (req.method === 'OPTIONS') {
+        res.status(204).send();
+        return;
+      }
+      next();
+    });
+  }
+
   app.use(express.json({ limit: '1mb' }));
 
   if (deps.metrics) {

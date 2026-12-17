@@ -98,8 +98,8 @@ lookOut/
 
 ### Phase 5 — Thin Frontend Feed & Watchlist UI (`feat/phase-5-web-ui`)
 
-- [ ] Scaffold restrained React + TypeScript UI (`apps/web`) with Watchlist tabs, deduplicated cluster cards, live WebSocket alert drawer, and source/rule manager
-- [ ] Verify running application in a real browser (`0` console errors, `0` failed requests)
+- [x] Scaffold restrained React + TypeScript UI (`apps/web`) with Watchlist tabs, deduplicated cluster cards, live WebSocket alert drawer, and source/rule manager
+- [x] Verify running application in a real browser (`0` console errors, `0` failed requests)
 
 ### Phase 6 — Production Deployment & Polish (`feat/phase-6-deploy-docs`)
 
