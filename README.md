@@ -55,27 +55,33 @@ Follow subreddits (`.rss`), Hacker News, GitHub release/commit feeds (`.atom`), 
 
 See [`PLAN.md`](./PLAN.md) for architectural guardrails, layer boundaries, and detailed checklists.
 
-| Phase       | Scope                                                                     | Status  |
-| :---------- | :------------------------------------------------------------------------ | :------ |
-| **Phase 0** | Foundation, Docker Compose, `/health` & `/ready`, Boundary Rules, CI      | Pending |
-| **Phase 1** | Pure Domain & DSA Engine (Bloom, MinHash/LSH, SimHash, DSU, Aho-Corasick) | Pending |
-| **Phase 2** | Persistence (Prisma), Ports/Adapters, Auth & REST API                     | Pending |
-| **Phase 3** | Pluggable Feed Ingestion Workers & Real-Time `ws` Alerts                  | Pending |
-| **Phase 4** | Rate Limiting, Observability & k6 Load Benchmarks                         | Pending |
-| **Phase 5** | Thin React Watchlist & Cluster UI                                         | Pending |
-| **Phase 6** | Production Deployment (`DEPLOY.md`) & Final Verification                  | Pending |
+| Phase       | Scope                                                                     | Status   |
+| :---------- | :------------------------------------------------------------------------ | :------- |
+| **Phase 0** | Foundation, Docker Compose, `/health` & `/ready`, Boundary Rules, CI      | Complete |
+| **Phase 1** | Pure Domain & DSA Engine (Bloom, MinHash/LSH, SimHash, DSU, Aho-Corasick) | Pending  |
+| **Phase 2** | Persistence (Prisma), Ports/Adapters, Auth & REST API                     | Pending  |
+| **Phase 3** | Pluggable Feed Ingestion Workers & Real-Time `ws` Alerts                  | Pending  |
+| **Phase 4** | Rate Limiting, Observability & k6 Load Benchmarks                         | Pending  |
+| **Phase 5** | Thin React Watchlist & Cluster UI                                         | Pending  |
+| **Phase 6** | Production Deployment (`DEPLOY.md`) & Final Verification                  | Pending  |
 
 ---
 
-## Local Development (Phase 0 Preview)
-
-> Commands below will become active once Phase 0 scaffolding completes.
+## Local Development
 
 ```bash
 cp .env.example .env
 docker compose up -d
 npm install
+npm run dev
+```
+
+Run checks:
+
+```bash
+npm run format:check
 npm run lint
 npm run typecheck
+npm run build
 npm test
 ```
