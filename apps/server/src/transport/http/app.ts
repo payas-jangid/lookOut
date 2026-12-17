@@ -4,6 +4,8 @@ import swaggerUi from 'swagger-ui-express';
 import type { Logger as PinoInstance } from 'pino';
 import type {
   LoggerPort,
+  MetricsPort,
+  RateLimiterPort,
   ReadinessProbePort,
   TokenServicePort,
 } from '../../application/ports/index.js';
@@ -15,7 +17,9 @@ import type { PollSourceService } from '../../application/useCases/pollSourceSer
 import type { SourceService } from '../../application/useCases/sourceService.js';
 import type { WatchlistService } from '../../application/useCases/watchlistService.js';
 import { createAuthMiddleware } from './middleware/authMiddleware.js';
+import { correlationIdMiddleware, type CorrelatedRequest } from './middleware/correlationId.js';
 import { createErrorHandler } from './middleware/errorHandler.js';
+import { createRateLimitMiddleware } from './middleware/rateLimitMiddleware.js';
 import { openApiSpec } from './openapi.js';
 import { createAuthRouter } from './routes/authRoutes.js';
 import { createFeedRouter } from './routes/feedRoutes.js';
@@ -34,23 +38,58 @@ export interface ApiServices {
   readonly pollSourceService?: PollSourceService;
 }
 
+export interface RateLimitConfig {
+  readonly limiter: RateLimiterPort;
+  readonly windowSeconds: number;
+  readonly maxRequests: number;
+  readonly ingestMaxRequests: number;
+}
+
 export interface CreateAppDeps {
   readonly logger: LoggerPort;
   readonly readinessProbes: readonly ReadinessProbePort[];
   readonly pinoInstance?: PinoInstance;
   readonly api?: ApiServices;
+  readonly metrics?: MetricsPort;
+  readonly rateLimit?: RateLimitConfig;
+  readonly isDraining?: () => boolean;
 }
 
 export function createApp(deps: CreateAppDeps): Express {
   const app = express();
 
   app.disable('x-powered-by');
+  app.use(correlationIdMiddleware);
   app.use(express.json({ limit: '1mb' }));
+
+  if (deps.metrics) {
+    const metrics = deps.metrics;
+    app.use((req, res, next) => {
+      const start = performance.now();
+      res.on('finish', () => {
+        const durationMs = performance.now() - start;
+        const routePath =
+          typeof req.route?.path === 'string'
+            ? `${req.baseUrl}${req.route.path}`
+            : req.path || 'unknown';
+        metrics.incrementCounter('http_requests_total', {
+          method: req.method,
+          status: String(res.statusCode),
+        });
+        metrics.observeDurationMs('http_request_duration_ms', durationMs, {
+          method: req.method,
+          route: routePath,
+        });
+      });
+      next();
+    });
+  }
 
   if (deps.pinoInstance) {
     app.use(
       pinoHttp({
         logger: deps.pinoInstance,
+        genReqId: (req) => (req as CorrelatedRequest).correlationId ?? 'unknown',
         customLogLevel(_req, res, err) {
           if (err || res.statusCode >= 500) return 'error';
           if (res.statusCode >= 400) return 'warn';
@@ -64,8 +103,19 @@ export function createApp(deps: CreateAppDeps): Express {
     createHealthRouter({
       logger: deps.logger,
       readinessProbes: deps.readinessProbes,
+      isDraining: deps.isDraining,
     }),
   );
+
+  if (deps.metrics) {
+    const metrics = deps.metrics;
+    app.get('/metrics', (_req, res) => {
+      res.status(200).type('text/plain; version=0.0.4').send(metrics.toPrometheusText());
+    });
+    app.get('/metrics/json', (_req, res) => {
+      res.status(200).json(metrics.snapshot());
+    });
+  }
 
   app.get('/openapi.json', (_req, res) => {
     res.status(200).json(openApiSpec);
@@ -76,19 +126,45 @@ export function createApp(deps: CreateAppDeps): Express {
     const requireAuth = createAuthMiddleware(deps.api.tokens);
     const v1 = express.Router();
 
-    v1.use('/auth', createAuthRouter(deps.api.authService, deps.api.tokens));
-    v1.use(
-      '/sources',
-      requireAuth,
-      createSourceRouter(deps.api.sourceService, deps.api.pollSourceService),
-    );
-    v1.use(
-      '/',
-      requireAuth,
-      createWatchlistRouter(deps.api.watchlistService, deps.api.alertRuleService),
-    );
-    v1.use('/', requireAuth, createFeedRouter(deps.api.feedService, deps.api.ingestService));
+    const generalLimit = deps.rateLimit
+      ? createRateLimitMiddleware({
+          limiter: deps.rateLimit.limiter,
+          bucket: 'api',
+          limit: deps.rateLimit.maxRequests,
+          windowSeconds: deps.rateLimit.windowSeconds,
+        })
+      : undefined;
 
+    const ingestLimit = deps.rateLimit
+      ? createRateLimitMiddleware({
+          limiter: deps.rateLimit.limiter,
+          bucket: 'ingest',
+          limit: deps.rateLimit.ingestMaxRequests,
+          windowSeconds: deps.rateLimit.windowSeconds,
+        })
+      : undefined;
+
+    if (generalLimit) {
+      v1.use('/auth', generalLimit, createAuthRouter(deps.api.authService, deps.api.tokens));
+    } else {
+      v1.use('/auth', createAuthRouter(deps.api.authService, deps.api.tokens));
+    }
+
+    const authed = express.Router();
+    authed.use(requireAuth);
+    if (generalLimit) {
+      authed.use(generalLimit);
+    }
+    if (ingestLimit) {
+      authed.post('/ingest/batch', ingestLimit);
+      authed.post('/sources/:id/poll', ingestLimit);
+    }
+
+    authed.use('/sources', createSourceRouter(deps.api.sourceService, deps.api.pollSourceService));
+    authed.use('/', createWatchlistRouter(deps.api.watchlistService, deps.api.alertRuleService));
+    authed.use('/', createFeedRouter(deps.api.feedService, deps.api.ingestService));
+
+    v1.use('/', authed);
     app.use('/api/v1', v1);
   }
 

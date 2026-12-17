@@ -30,8 +30,22 @@ export const openApiSpec = {
         summary: 'Dependency readiness probe (PostgreSQL & Redis)',
         responses: {
           '200': { description: 'Dependencies ready' },
-          '503': { description: 'One or more dependencies unavailable' },
+          '503': { description: 'One or more dependencies unavailable or shutting down' },
         },
+      },
+    },
+    '/metrics': {
+      get: {
+        tags: ['System'],
+        summary: 'Prometheus text metrics for HTTP requests and DSA ingestion stages',
+        responses: { '200': { description: 'Prometheus metrics exposition' } },
+      },
+    },
+    '/metrics/json': {
+      get: {
+        tags: ['System'],
+        summary: 'JSON metrics snapshot with p50/p95/p99 latency summaries',
+        responses: { '200': { description: 'Metrics JSON snapshot' } },
       },
     },
     '/api/v1/auth/register': {
