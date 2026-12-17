@@ -71,6 +71,9 @@ describe('Architecture layer boundaries', () => {
       'pino-http',
       'ws',
       'dotenv',
+      'jsonwebtoken',
+      'swagger-ui-express',
+      'zod',
     ]);
 
     for (const file of appFiles) {

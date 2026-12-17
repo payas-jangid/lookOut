@@ -91,6 +91,9 @@ export default tseslint.config(
             { name: 'pino-http', message: 'application must not depend on HTTP middleware.' },
             { name: 'ws', message: 'application must not depend on ws.' },
             { name: 'dotenv', message: 'application must not load env files.' },
+            { name: 'jsonwebtoken', message: 'application must depend on TokenServicePort.' },
+            { name: 'swagger-ui-express', message: 'application must not depend on Swagger UI.' },
+            { name: 'zod', message: 'application must stay transport-validation free.' },
           ],
           patterns: [
             {
