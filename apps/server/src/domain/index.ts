@@ -46,8 +46,4 @@ export {
   type RankedStoryCluster,
 } from './ranker.js';
 export { AhoCorasick, type AhoCorasickMatch } from './ahoCorasick.js';
-export {
-  AlertRuleEngine,
-  type AlertRuleMatch,
-  type AlertRuleSpec,
-} from './alertRules.js';
+export { AlertRuleEngine, type AlertRuleMatch, type AlertRuleSpec } from './alertRules.js';
