@@ -1,4 +1,5 @@
 import type { Server as HttpServer, IncomingMessage } from 'node:http';
+import type { Duplex } from 'node:stream';
 import { WebSocket, WebSocketServer } from 'ws';
 import type {
   LoggerPort,
@@ -80,7 +81,10 @@ export function attachWebSocketGateway(
     }
   });
 
-  wss.on('connection', (ws, _req, sessionMeta: { userId: string; username: string }) => {
+  const onAuthenticatedConnection = (
+    ws: WebSocket,
+    sessionMeta: { userId: string; username: string },
+  ) => {
     const session: ClientSession = {
       ws,
       userId: sessionMeta.userId,
@@ -142,9 +146,9 @@ export function attachWebSocketGateway(
     ws.on('close', () => {
       sessions.delete(session);
     });
-  });
+  };
 
-  const upgradeHandler = (req: IncomingMessage, socket: import('node:stream').Duplex, head: Buffer) => {
+  const upgradeHandler = (req: IncomingMessage, socket: Duplex, head: Buffer) => {
     if (extractPathname(req) !== wsPath) {
       return;
     }
@@ -159,7 +163,7 @@ export function attachWebSocketGateway(
     try {
       const payload = deps.tokens.verifyAccessToken(token);
       wss.handleUpgrade(req, socket, head, (ws) => {
-        wss.emit('connection', ws, req, {
+        onAuthenticatedConnection(ws, {
           userId: payload.userId,
           username: payload.username,
         });

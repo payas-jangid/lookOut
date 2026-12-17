@@ -1,5 +1,9 @@
 import type { SourceKind } from '../../application/models.js';
-import type { FeedFetchRequest, FeedFetchResult, FeedSourcePort } from '../../application/ports/index.js';
+import type {
+  FeedFetchRequest,
+  FeedFetchResult,
+  FeedSourcePort,
+} from '../../application/ports/index.js';
 import type { IngestArticleItem } from '../../application/useCases/ingestService.js';
 import type { FetchLike } from './rssAtomAdapter.js';
 

@@ -1,6 +1,11 @@
 export type { AuthTokenPayload, PasswordHasherPort, TokenServicePort } from './authPorts.js';
 export type { CachePort } from './cachePort.js';
-export type { FeedFetchRequest, FeedFetchResult, FeedSourcePort, FeedSourceRegistryPort } from './feedPort.js';
+export type {
+  FeedFetchRequest,
+  FeedFetchResult,
+  FeedSourcePort,
+  FeedSourceRegistryPort,
+} from './feedPort.js';
 export type { LogContext, LoggerPort } from './loggerPort.js';
 export type { IngestionQueuePort, PollSourceJobPayload } from './queuePort.js';
 export type { ReadinessProbePort } from './readinessPort.js';

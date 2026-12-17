@@ -1,6 +1,10 @@
 import { XMLParser } from 'fast-xml-parser';
 import type { SourceKind } from '../../application/models.js';
-import type { FeedFetchRequest, FeedFetchResult, FeedSourcePort } from '../../application/ports/index.js';
+import type {
+  FeedFetchRequest,
+  FeedFetchResult,
+  FeedSourcePort,
+} from '../../application/ports/index.js';
 import type { IngestArticleItem } from '../../application/useCases/ingestService.js';
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
