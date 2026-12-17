@@ -11,7 +11,8 @@ export function correlationIdMiddleware(
   next: NextFunction,
 ): void {
   const incoming = req.header('x-request-id')?.trim();
-  const correlationId = incoming && incoming.length > 0 && incoming.length <= 128 ? incoming : randomUUID();
+  const correlationId =
+    incoming && incoming.length > 0 && incoming.length <= 128 ? incoming : randomUUID();
   req.correlationId = correlationId;
   res.setHeader('X-Request-Id', correlationId);
   next();

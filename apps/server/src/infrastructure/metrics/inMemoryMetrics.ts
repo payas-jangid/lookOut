@@ -1,8 +1,4 @@
-import type {
-  DurationStats,
-  MetricsPort,
-  MetricsSnapshot,
-} from '../../application/ports/index.js';
+import type { DurationStats, MetricsPort, MetricsSnapshot } from '../../application/ports/index.js';
 
 const MAX_RESERVOIR_SAMPLES = 1000;
 
@@ -114,8 +110,7 @@ export class InMemoryMetricsRegistry implements MetricsPort {
     for (const [k, stats] of Object.entries(snap.histograms)) {
       const base = k.includes('{') ? k.slice(0, k.indexOf('{')) : k;
       const labelPart = k.includes('{') ? k.slice(k.indexOf('{') + 1, -1) : '';
-      const suffix = (extra: string) =>
-        labelPart ? `{${labelPart},${extra}}` : `{${extra}}`;
+      const suffix = (extra: string) => (labelPart ? `{${labelPart},${extra}}` : `{${extra}}`);
 
       lines.push(`${base}_count${labelPart ? `{${labelPart}}` : ''} ${stats.count}`);
       lines.push(`${base}_sum${labelPart ? `{${labelPart}}` : ''} ${stats.sumMs}`);

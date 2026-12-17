@@ -17,11 +17,7 @@ export function createRateLimitMiddleware(options: RateLimitMiddlewareOptions) {
       const identity = authReq.authUser?.userId ?? req.ip ?? 'anonymous';
       const key = `${options.bucket}:${identity}`;
 
-      const decision = await options.limiter.consume(
-        key,
-        options.limit,
-        options.windowSeconds,
-      );
+      const decision = await options.limiter.consume(key, options.limit, options.windowSeconds);
 
       res.setHeader('X-RateLimit-Limit', String(decision.limit));
       res.setHeader('X-RateLimit-Remaining', String(decision.remaining));

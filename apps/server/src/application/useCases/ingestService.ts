@@ -145,7 +145,10 @@ export class IngestService {
       } catch (err) {
         throw new ValidationError(err instanceof Error ? err.message : 'Invalid article URL');
       }
-      this.metrics?.observeDurationMs('ingest_stage_canonicalize_ms', performance.now() - canonStart);
+      this.metrics?.observeDurationMs(
+        'ingest_stage_canonicalize_ms',
+        performance.now() - canonStart,
+      );
 
       if (sameSourceBloom.mightContain(urlHash)) {
         const alreadyInSource = await this.clusters.findArticleBySourceAndUrlHash(
@@ -199,7 +202,10 @@ export class IngestService {
           }
         }
       }
-      this.metrics?.observeDurationMs('ingest_stage_dedup_cluster_ms', performance.now() - dedupStart);
+      this.metrics?.observeDurationMs(
+        'ingest_stage_dedup_cluster_ms',
+        performance.now() - dedupStart,
+      );
 
       const articleInput = {
         sourceId: input.sourceId,
