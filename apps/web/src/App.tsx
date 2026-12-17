@@ -155,8 +155,8 @@ export function App() {
       };
     };
 
-    // Defer 1 tick so React StrictMode test-unmount does not abort an in-flight handshake
-    connectTimer = setTimeout(connect, 0);
+    // Defer 50ms so transient unmounts / StrictMode double-mounts do not abort a handshake
+    connectTimer = setTimeout(connect, 50);
 
     return () => {
       closedIntentionally = true;
@@ -346,6 +346,7 @@ export function App() {
                 />
                 <select
                   className="select"
+                  name="sortOrder"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as 'rank' | 'recent')}
                   aria-label="Sort order"

@@ -318,6 +318,8 @@ export function ManagePanel({ token, sources, watchlists, onChanged, onError }: 
             <div className="row" style={{ justifyContent: 'space-between' }}>
               <div className="row" style={{ flex: 1 }}>
                 <select
+                  name="selectedWatchlist"
+                  aria-label="Select watchlist"
                   className="select"
                   style={{ flex: 1 }}
                   value={selectedWlId}
@@ -352,6 +354,8 @@ export function ManagePanel({ token, sources, watchlists, onChanged, onError }: 
           {selectedWlId && (
             <form className="stack" onSubmit={(e) => void handleCreateRule(e)}>
               <input
+                name="ruleName"
+                aria-label="Rule name"
                 className="input"
                 placeholder="Rule name (e.g. 2027 SWE & OA)"
                 required
@@ -359,6 +363,8 @@ export function ManagePanel({ token, sources, watchlists, onChanged, onError }: 
                 onChange={(e) => setRuleName(e.target.value)}
               />
               <input
+                name="includeTerms"
+                aria-label="Include keywords"
                 className="input"
                 placeholder="Include keywords (comma-separated): intern, oa, off-campus"
                 required
@@ -366,6 +372,8 @@ export function ManagePanel({ token, sources, watchlists, onChanged, onError }: 
                 onChange={(e) => setIncludeCsv(e.target.value)}
               />
               <input
+                name="excludeTerms"
+                aria-label="Exclude keywords"
                 className="input"
                 placeholder="Exclude keywords (optional): unpaid, us only"
                 value={excludeCsv}
@@ -374,6 +382,8 @@ export function ManagePanel({ token, sources, watchlists, onChanged, onError }: 
               <div className="row" style={{ justifyContent: 'space-between' }}>
                 <div className="row">
                   <select
+                    name="matchMode"
+                    aria-label="Match mode"
                     className="select"
                     value={matchMode}
                     onChange={(e) => setMatchMode(e.target.value as MatchMode)}
@@ -383,6 +393,7 @@ export function ManagePanel({ token, sources, watchlists, onChanged, onError }: 
                   </select>
                   <label className="row" style={{ fontSize: '0.82rem', cursor: 'pointer' }}>
                     <input
+                      name="wholeWord"
                       type="checkbox"
                       checked={wholeWord}
                       onChange={(e) => setWholeWord(e.target.checked)}
@@ -462,6 +473,8 @@ export function ManagePanel({ token, sources, watchlists, onChanged, onError }: 
           <h3 style={{ margin: 0, fontSize: '0.96rem' }}>Live Aho-Corasick Rule Tester</h3>
           <form className="row" onSubmit={(e) => void handlePreview(e)}>
             <input
+              name="sampleText"
+              aria-label="Sample headline"
               className="input"
               style={{ flex: 1 }}
               value={sampleText}
