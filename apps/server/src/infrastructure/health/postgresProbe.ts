@@ -8,7 +8,10 @@ export class PostgresReadinessProbe implements ReadinessProbePort {
   public readonly name = 'postgres';
   private readonly pool: pg.Pool;
 
-  constructor(connectionString: string, private readonly timeoutMs = 2000) {
+  constructor(
+    connectionString: string,
+    private readonly timeoutMs = 2000,
+  ) {
     this.pool = new Pool({
       connectionString,
       max: 2,

@@ -43,7 +43,11 @@ describe('Architecture layer boundaries', () => {
       for (const spec of imports) {
         const isRelativeInsideDomain = spec.startsWith('./');
         const isSafeSibling =
-          spec.startsWith('../') && !spec.includes('application') && !spec.includes('infrastructure') && !spec.includes('transport') && !spec.includes('main');
+          spec.startsWith('../') &&
+          !spec.includes('application') &&
+          !spec.includes('infrastructure') &&
+          !spec.includes('transport') &&
+          !spec.includes('main');
 
         expect(
           isRelativeInsideDomain || isSafeSibling,

@@ -59,7 +59,8 @@ export default tseslint.config(
                 '**/transport/**',
                 '../main*',
               ],
-              message: 'domain layer must remain pure TypeScript with zero outer-layer dependencies.',
+              message:
+                'domain layer must remain pure TypeScript with zero outer-layer dependencies.',
             },
           ],
         },

@@ -1,6 +1,9 @@
 import { Router } from 'express';
 import type { LoggerPort, ReadinessProbePort } from '../../../application/ports/index.js';
-import { getLivenessStatus, getReadinessStatus } from '../../../application/useCases/checkHealth.js';
+import {
+  getLivenessStatus,
+  getReadinessStatus,
+} from '../../../application/useCases/checkHealth.js';
 
 export interface HealthRouterDeps {
   readonly logger: LoggerPort;

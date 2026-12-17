@@ -6,7 +6,10 @@ export class RedisReadinessProbe implements ReadinessProbePort {
   public readonly name = 'redis';
   private readonly client: Redis;
 
-  constructor(redisUrl: string, private readonly timeoutMs = 2000) {
+  constructor(
+    redisUrl: string,
+    private readonly timeoutMs = 2000,
+  ) {
     this.client = new Redis(redisUrl, {
       lazyConnect: true,
       maxRetriesPerRequest: 1,

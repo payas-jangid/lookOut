@@ -30,6 +30,8 @@ describe('loadConfig', () => {
   it('throws descriptive errors on invalid configuration', () => {
     expect(() => loadConfig({ PORT: '70000' })).toThrow(/Invalid environment configuration/);
     expect(() => loadConfig({ FEED_MODE: 'scrape' })).toThrow(/Invalid environment configuration/);
-    expect(() => loadConfig({ JWT_SECRET: 'too-short' })).toThrow(/Invalid environment configuration/);
+    expect(() => loadConfig({ JWT_SECRET: 'too-short' })).toThrow(
+      /Invalid environment configuration/,
+    );
   });
 });
