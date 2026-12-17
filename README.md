@@ -61,7 +61,7 @@ See [`PLAN.md`](./PLAN.md) for architectural guardrails, layer boundaries, and d
 | **Phase 1** | Pure Domain & DSA Engine (Bloom, MinHash/LSH, SimHash, DSU, Aho-Corasick) | Complete |
 | **Phase 2** | Persistence (Prisma), Ports/Adapters, Auth & REST API                     | Complete |
 | **Phase 3** | Pluggable Feed Ingestion Workers & Real-Time `ws` Alerts                  | Complete |
-| **Phase 4** | Rate Limiting, Observability & k6 Load Benchmarks                         | Pending  |
+| **Phase 4** | Rate Limiting, Observability & k6 Load Benchmarks                         | Complete |
 | **Phase 5** | Thin React Watchlist & Cluster UI                                         | Pending  |
 | **Phase 6** | Production Deployment (`DEPLOY.md`) & Final Verification                  | Pending  |
 
@@ -85,4 +85,12 @@ npm run typecheck
 npm run build
 npm test
 npm run test:realtime
+npm run bench
+```
+
+Optional k6 scripts (requires `k6` installed locally or via `grafana/k6`):
+
+```bash
+k6 run load-tests/http-feed.k6.js
+k6 run load-tests/ws-alerts.k6.js
 ```
