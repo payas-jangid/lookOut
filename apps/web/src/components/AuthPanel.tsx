@@ -91,6 +91,8 @@ export function AuthPanel({ onAuthenticated }: AuthPanelProps) {
             <label htmlFor="auth-email">Email</label>
             <input
               id="auth-email"
+              name="email"
+              autoComplete="email"
               className="input"
               type="email"
               required
@@ -105,6 +107,8 @@ export function AuthPanel({ onAuthenticated }: AuthPanelProps) {
               <label htmlFor="auth-username">Username</label>
               <input
                 id="auth-username"
+                name="username"
+                autoComplete="username"
                 className="input"
                 type="text"
                 required
@@ -120,6 +124,8 @@ export function AuthPanel({ onAuthenticated }: AuthPanelProps) {
             <label htmlFor="auth-password">Password</label>
             <input
               id="auth-password"
+              name="password"
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
               className="input"
               type="password"
               required

@@ -20,14 +20,23 @@ export function ClusterDetailModal({ cluster, onClose }: ClusterDetailModalProps
       }}
     >
       <div className="modal-card stack">
-        <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <div>
+        <div
+          className="row"
+          style={{ justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'nowrap' }}
+        >
+          <div style={{ flex: 1, minWidth: 0 }}>
             <div className="mono-tag" style={{ display: 'inline-block', marginBottom: '0.4rem' }}>
               Clustered via MinHash/LSH + Union-Find ({cluster.articleCount} merged posts)
             </div>
             <h2 style={{ margin: 0, fontSize: '1.15rem' }}>{cluster.canonicalTitle}</h2>
           </div>
-          <button type="button" className="btn btn-sm" onClick={onClose} aria-label="Close modal">
+          <button
+            type="button"
+            className="btn btn-sm"
+            style={{ flexShrink: 0 }}
+            onClick={onClose}
+            aria-label="Close modal"
+          >
             <X size={16} />
           </button>
         </div>

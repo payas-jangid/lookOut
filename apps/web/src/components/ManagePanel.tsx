@@ -162,13 +162,16 @@ export function ManagePanel({ token, sources, watchlists, onChanged, onError }: 
           <div>
             <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Feed Sources</h2>
             <p style={{ margin: '0.2rem 0 0', fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
-              Subreddit `.rss`, Hacker News, GitHub `.atom`, or standard RSS/Atom feeds.
+              Subreddit <code>.rss</code>, Hacker News, GitHub <code>.atom</code>, or standard
+              RSS/Atom feeds.
             </p>
           </div>
 
           <form className="stack" onSubmit={(e) => void handleCreateSource(e)}>
             <div className="row">
               <input
+                name="sourceName"
+                aria-label="Source name"
                 className="input"
                 style={{ flex: 1, minWidth: 140 }}
                 placeholder="Name (e.g. r/developersIndia)"
@@ -177,6 +180,8 @@ export function ManagePanel({ token, sources, watchlists, onChanged, onError }: 
                 onChange={(e) => setSourceName(e.target.value)}
               />
               <select
+                name="sourceKind"
+                aria-label="Source type"
                 className="select"
                 value={sourceKind}
                 onChange={(e) => setSourceKind(e.target.value as SourceKind)}
@@ -190,6 +195,8 @@ export function ManagePanel({ token, sources, watchlists, onChanged, onError }: 
             </div>
             <div className="row">
               <input
+                name="sourceUrl"
+                aria-label="Source feed URL"
                 className="input"
                 style={{ flex: 1 }}
                 type="url"
@@ -284,14 +291,18 @@ export function ManagePanel({ token, sources, watchlists, onChanged, onError }: 
 
           <form className="row" onSubmit={(e) => void handleCreateWatchlist(e)}>
             <input
+              name="watchlistName"
+              aria-label="Watchlist name"
               className="input"
               style={{ flex: 1, minWidth: 130 }}
-              placeholder="New watchlist (e.g. Internships)"
+              placeholder="Watchlist name"
               required
               value={wlName}
               onChange={(e) => setWlName(e.target.value)}
             />
             <input
+              name="watchlistDescription"
+              aria-label="Watchlist description"
               className="input"
               style={{ flex: 1, minWidth: 130 }}
               placeholder="Optional description"
@@ -487,10 +498,16 @@ export function ManagePanel({ token, sources, watchlists, onChanged, onError }: 
           ) : (
             <div className="row" style={{ gap: '0.45rem' }}>
               {Object.entries(metrics.histograms)
-                .slice(0, 4)
+                .filter(([name]) => name.startsWith('ingest_stage_'))
+                .concat(
+                  Object.entries(metrics.histograms).filter(
+                    ([name]) => !name.startsWith('ingest_stage_'),
+                  ),
+                )
+                .slice(0, 5)
                 .map(([name, stats]) => (
                   <span key={name} className="mono-tag">
-                    {name.replace(/\{.*\}/, '')}: p95 {stats.p95Ms.toFixed(2)}ms ({stats.count}×)
+                    {name}: p95 {stats.p95Ms.toFixed(2)}ms ({stats.count}×)
                   </span>
                 ))}
             </div>
