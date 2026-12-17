@@ -94,6 +94,7 @@ export default tseslint.config(
             { name: 'jsonwebtoken', message: 'application must depend on TokenServicePort.' },
             { name: 'swagger-ui-express', message: 'application must not depend on Swagger UI.' },
             { name: 'zod', message: 'application must stay transport-validation free.' },
+            { name: 'fast-xml-parser', message: 'application must depend on FeedSourcePort.' },
           ],
           patterns: [
             {
