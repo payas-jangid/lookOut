@@ -15,13 +15,7 @@ export const loginSchema = z.object({
   password: z.string().min(1),
 });
 
-export const sourceKindSchema = z.enum([
-  'RSS',
-  'REDDIT_RSS',
-  'GITHUB_ATOM',
-  'HACKER_NEWS',
-  'MOCK',
-]);
+export const sourceKindSchema = z.enum(['RSS', 'REDDIT_RSS', 'GITHUB_ATOM', 'HACKER_NEWS', 'MOCK']);
 
 export const createSourceSchema = z.object({
   name: z.string().min(1).max(100),

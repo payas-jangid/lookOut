@@ -1,10 +1,6 @@
 import { ConflictError, NotFoundError, ValidationError } from '../errors.js';
 import type { WatchlistRecord } from '../models.js';
-import type {
-  CachePort,
-  SourceRepositoryPort,
-  WatchlistRepositoryPort,
-} from '../ports/index.js';
+import type { CachePort, SourceRepositoryPort, WatchlistRepositoryPort } from '../ports/index.js';
 
 export class WatchlistService {
   constructor(

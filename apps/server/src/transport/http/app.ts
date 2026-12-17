@@ -76,7 +76,11 @@ export function createApp(deps: CreateAppDeps): Express {
 
     v1.use('/auth', createAuthRouter(deps.api.authService, deps.api.tokens));
     v1.use('/sources', requireAuth, createSourceRouter(deps.api.sourceService));
-    v1.use('/', requireAuth, createWatchlistRouter(deps.api.watchlistService, deps.api.alertRuleService));
+    v1.use(
+      '/',
+      requireAuth,
+      createWatchlistRouter(deps.api.watchlistService, deps.api.alertRuleService),
+    );
     v1.use('/', requireAuth, createFeedRouter(deps.api.feedService, deps.api.ingestService));
 
     app.use('/api/v1', v1);

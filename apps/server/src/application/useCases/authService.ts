@@ -1,10 +1,6 @@
 import { ConflictError, NotFoundError, UnauthorizedError, ValidationError } from '../errors.js';
 import type { SafeUser, UserRecord } from '../models.js';
-import type {
-  PasswordHasherPort,
-  TokenServicePort,
-  UserRepositoryPort,
-} from '../ports/index.js';
+import type { PasswordHasherPort, TokenServicePort, UserRepositoryPort } from '../ports/index.js';
 
 export interface AuthResponse {
   readonly accessToken: string;

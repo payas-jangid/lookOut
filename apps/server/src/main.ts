@@ -88,11 +88,7 @@ async function bootstrap(): Promise<void> {
     logger.info('Received shutdown signal, draining connections', { signal });
 
     server.close(async () => {
-      await Promise.allSettled([
-        postgresProbe.close(),
-        redisProbe.close(),
-        prisma.$disconnect(),
-      ]);
+      await Promise.allSettled([postgresProbe.close(), redisProbe.close(), prisma.$disconnect()]);
       redis.disconnect();
       logger.info('Graceful shutdown complete');
       process.exit(0);

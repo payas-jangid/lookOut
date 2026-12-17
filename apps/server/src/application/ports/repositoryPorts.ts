@@ -147,7 +147,9 @@ export interface ClusterRepositoryPort {
       readonly latestPublishedAt: Date;
     };
   }): Promise<{ readonly cluster: ClusterRecord; readonly article: ArticleRecord }>;
-  queryFeed(options: FeedQueryOptions): Promise<{ readonly items: ClusterDetail[]; readonly total: number }>;
+  queryFeed(
+    options: FeedQueryOptions,
+  ): Promise<{ readonly items: ClusterDetail[]; readonly total: number }>;
   findClusterByIdForUser(clusterId: string, userId: string): Promise<ClusterDetail | null>;
   countArticlesInCluster(clusterId: string): Promise<number>;
   getClusterArticles(clusterId: string): Promise<ArticleRecord[]>;
@@ -171,8 +173,12 @@ export interface AlertHitQueryOptions {
 }
 
 export interface AlertHitRepositoryPort {
-  createIfAbsent(input: CreateAlertHitInput): Promise<{ readonly hit: AlertHitRecord; readonly created: boolean }>;
-  listByUser(options: AlertHitQueryOptions): Promise<{ readonly items: AlertHitRecord[]; readonly total: number }>;
+  createIfAbsent(
+    input: CreateAlertHitInput,
+  ): Promise<{ readonly hit: AlertHitRecord; readonly created: boolean }>;
+  listByUser(
+    options: AlertHitQueryOptions,
+  ): Promise<{ readonly items: AlertHitRecord[]; readonly total: number }>;
   markRead(hitId: string, userId: string): Promise<AlertHitRecord | null>;
   markAllRead(userId: string, watchlistId?: string): Promise<number>;
 }

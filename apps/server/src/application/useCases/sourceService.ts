@@ -44,7 +44,11 @@ export class SourceService {
   async updateSource(
     sourceId: string,
     userId: string,
-    patch: { readonly name?: string; readonly isActive?: boolean; readonly pollIntervalSec?: number },
+    patch: {
+      readonly name?: string;
+      readonly isActive?: boolean;
+      readonly pollIntervalSec?: number;
+    },
   ): Promise<SourceRecord> {
     const existing = await this.sources.findByIdForUser(sourceId, userId);
     if (!existing) {

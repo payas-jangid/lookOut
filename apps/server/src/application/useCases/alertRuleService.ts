@@ -98,9 +98,7 @@ export class AlertRuleService {
     return this.rules.updateById(ruleId, {
       ...(patch.name !== undefined ? { name: patch.name.trim() } : {}),
       ...(cleanedIncludes !== undefined ? { includeTerms: cleanedIncludes } : {}),
-      ...(patch.excludeTerms !== undefined
-        ? { excludeTerms: cleanTerms(patch.excludeTerms) }
-        : {}),
+      ...(patch.excludeTerms !== undefined ? { excludeTerms: cleanTerms(patch.excludeTerms) } : {}),
       ...(patch.matchMode !== undefined ? { matchMode: patch.matchMode } : {}),
       ...(patch.wholeWord !== undefined ? { wholeWord: patch.wholeWord } : {}),
       ...(patch.isActive !== undefined ? { isActive: patch.isActive } : {}),

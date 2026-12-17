@@ -38,7 +38,10 @@ export const openApiSpec = {
       post: {
         tags: ['Auth'],
         summary: 'Register a new user account',
-        responses: { '201': { description: 'Registered user + JWT' }, '409': { description: 'Conflict' } },
+        responses: {
+          '201': { description: 'Registered user + JWT' },
+          '409': { description: 'Conflict' },
+        },
       },
     },
     '/api/v1/auth/login': {
@@ -60,7 +63,10 @@ export const openApiSpec = {
         tags: ['Auth'],
         security: [{ bearerAuth: [] }],
         summary: 'Get authenticated user profile',
-        responses: { '200': { description: 'Current user' }, '401': { description: 'Unauthorized' } },
+        responses: {
+          '200': { description: 'Current user' },
+          '401': { description: 'Unauthorized' },
+        },
       },
     },
     '/api/v1/sources': {
@@ -74,7 +80,10 @@ export const openApiSpec = {
         tags: ['Sources'],
         security: [{ bearerAuth: [] }],
         summary: 'Register a new RSS, Reddit RSS, GitHub Atom, Hacker News, or Mock feed source',
-        responses: { '201': { description: 'Source created' }, '409': { description: 'Duplicate URL' } },
+        responses: {
+          '201': { description: 'Source created' },
+          '409': { description: 'Duplicate URL' },
+        },
       },
     },
     '/api/v1/sources/{id}': {
@@ -83,7 +92,10 @@ export const openApiSpec = {
         security: [{ bearerAuth: [] }],
         summary: 'Update source settings',
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
-        responses: { '200': { description: 'Updated source' }, '404': { description: 'Not found' } },
+        responses: {
+          '200': { description: 'Updated source' },
+          '404': { description: 'Not found' },
+        },
       },
       delete: {
         tags: ['Sources'],
@@ -137,14 +149,18 @@ export const openApiSpec = {
         tags: ['Alert Rules'],
         security: [{ bearerAuth: [] }],
         summary: 'List alert rules in a watchlist',
-        parameters: [{ name: 'watchlistId', in: 'path', required: true, schema: { type: 'string' } }],
+        parameters: [
+          { name: 'watchlistId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
         responses: { '200': { description: 'List of rules' } },
       },
       post: {
         tags: ['Alert Rules'],
         security: [{ bearerAuth: [] }],
         summary: 'Create a keyword include/exclude alert rule',
-        parameters: [{ name: 'watchlistId', in: 'path', required: true, schema: { type: 'string' } }],
+        parameters: [
+          { name: 'watchlistId', in: 'path', required: true, schema: { type: 'string' } },
+        ],
         responses: { '201': { description: 'Rule created' } },
       },
     },
@@ -193,14 +209,18 @@ export const openApiSpec = {
         security: [{ bearerAuth: [] }],
         summary: 'Inspect a story cluster and all merged member articles',
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
-        responses: { '200': { description: 'Cluster detail' }, '404': { description: 'Not found' } },
+        responses: {
+          '200': { description: 'Cluster detail' },
+          '404': { description: 'Not found' },
+        },
       },
     },
     '/api/v1/ingest/batch': {
       post: {
         tags: ['Ingestion'],
         security: [{ bearerAuth: [] }],
-        summary: 'Ingest a batch of articles through canonicalization, MinHash/LSH clustering, and Aho-Corasick alerting',
+        summary:
+          'Ingest a batch of articles through canonicalization, MinHash/LSH clustering, and Aho-Corasick alerting',
         responses: { '201': { description: 'Batch ingestion summary' } },
       },
     },

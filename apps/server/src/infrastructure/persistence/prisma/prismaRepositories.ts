@@ -37,26 +37,24 @@ export function createPrismaClient(databaseUrl: string): PrismaClient {
   });
 }
 
-function toArticleRecord(
-  row: {
-    id: string;
-    sourceId: string;
-    clusterId: string;
-    externalId: string | null;
-    rawUrl: string;
-    canonicalUrl: string;
-    urlHash: string;
-    title: string;
-    summary: string | null;
-    author: string | null;
-    engagementScore: number;
-    simhashHex: string;
-    minhashSignature: number[];
-    publishedAt: Date;
-    ingestedAt: Date;
-    source?: { name: string };
-  },
-): ArticleRecord {
+function toArticleRecord(row: {
+  id: string;
+  sourceId: string;
+  clusterId: string;
+  externalId: string | null;
+  rawUrl: string;
+  canonicalUrl: string;
+  urlHash: string;
+  title: string;
+  summary: string | null;
+  author: string | null;
+  engagementScore: number;
+  simhashHex: string;
+  minhashSignature: number[];
+  publishedAt: Date;
+  ingestedAt: Date;
+  source?: { name: string };
+}): ArticleRecord {
   return {
     id: row.id,
     sourceId: row.sourceId,
