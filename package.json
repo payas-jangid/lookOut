@@ -4,20 +4,23 @@
   "private": true,
   "description": "High-throughput, zero-LLM feed deduplication, story clustering, and real-time keyword alert engine.",
   "workspaces": [
-    "apps/server"
+    "apps/server",
+    "apps/web"
   ],
   "engines": {
     "node": ">=22.0.0"
   },
   "scripts": {
     "dev": "npm run dev --workspace=apps/server",
+    "dev:demo": "npm run dev:demo --workspace=apps/server",
+    "dev:web": "npm run dev --workspace=apps/web",
     "prisma:generate": "npm run prisma:generate --workspace=apps/server",
     "build": "npm run build --workspaces",
     "typecheck": "npm run typecheck --workspaces",
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,yml,yaml}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,md,yml,yaml}\"",
-    "test": "npm test --workspaces",
+    "test": "npm test --workspace=apps/server",
     "test:unit": "npm run test:unit --workspace=apps/server",
     "test:boundaries": "npm run test:boundaries --workspace=apps/server",
     "test:realtime": "npm run test:realtime --workspace=apps/server",
