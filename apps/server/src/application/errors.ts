@@ -5,6 +5,7 @@ export type AppErrorCode =
   | 'NOT_FOUND'
   | 'CONFLICT'
   | 'RATE_LIMITED'
+  | 'BAD_GATEWAY'
   | 'INTERNAL_ERROR';
 
 export class AppError extends Error {
@@ -52,5 +53,11 @@ export class ConflictError extends AppError {
 export class RateLimitError extends AppError {
   constructor(message: string, retryAfterSeconds: number) {
     super('RATE_LIMITED', message, { retryAfterSeconds });
+  }
+}
+
+export class UpstreamFeedError extends AppError {
+  constructor(message: string, details?: unknown) {
+    super('BAD_GATEWAY', message, details);
   }
 }

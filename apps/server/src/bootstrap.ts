@@ -111,10 +111,17 @@ export async function startServer(overrides: StartServerOverrides = {}): Promise
     const prisma = createPrismaClient(config.DATABASE_URL);
     const redis = new Redis(config.REDIS_URL, {
       lazyConnect: true,
+      enableReadyCheck: false,
+      connectTimeout: 5000,
       maxRetriesPerRequest: 1,
       enableOfflineQueue: false,
     });
     redis.on('error', () => {});
+    await redis.connect().catch((err) => {
+      logger.warn('Redis cache/rate-limit unavailable on startup; failing open until ready', {
+        error: err instanceof Error ? err.message : 'Unknown error',
+      });
+    });
 
     userRepo = new PrismaUserRepository(prisma);
     sourceRepo = new PrismaSourceRepository(prisma);

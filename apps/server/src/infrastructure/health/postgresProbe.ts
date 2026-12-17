@@ -10,7 +10,7 @@ export class PostgresReadinessProbe implements ReadinessProbePort {
 
   constructor(
     connectionString: string,
-    private readonly timeoutMs = 2000,
+    private readonly timeoutMs = 5000,
   ) {
     this.pool = new Pool({
       connectionString,

@@ -41,6 +41,7 @@ This guide covers deploying **lookOut** to production on **Neon PostgreSQL + Ups
 3. **Notes for managed / free-tier Redis:**
    - Set `POLL_TICK_MS=300000` (5 minutes) on free tiers so background scheduler ticks stay well inside monthly Redis command limits.
    - Because BullMQ stores job queues in Redis, avoid aggressive `allkeys-*` eviction policies when provisioning dedicated/paid Redis instances (`noeviction` is recommended for BullMQ).
+   - **Alternative ($0 without command caps):** Render's **Key Value (Free plan)** (`25 MB`, internal `redis://...` URL, ephemeral) also works cleanly since all persistent state lives in Neon PostgreSQL.
 
 ---
 

@@ -1,8 +1,8 @@
 import { api } from './client';
 
 /**
- * Seeds a realistic multi-watchlist setup (Internships & OAs + Backend Systems)
- * across Reddit RSS, Hacker News, and GitHub Atom, then polls each source
+ * Seeds a realistic multi-watchlist setup (Internships & OAs + Backend & Systems)
+ * across Lobsters RSS, Hacker News, and GitHub Atom, then polls each source
  * so the user immediately sees cross-source deduplication and alerts.
  */
 export async function loadStarterWorkspace(token: string): Promise<void> {
@@ -11,7 +11,7 @@ export async function loadStarterWorkspace(token: string): Promise<void> {
 
   const ensureSource = async (
     name: string,
-    kind: 'REDDIT_RSS' | 'HACKER_NEWS' | 'GITHUB_ATOM',
+    kind: 'RSS' | 'REDDIT_RSS' | 'HACKER_NEWS' | 'GITHUB_ATOM',
     url: string,
   ) => {
     const found = byUrl.get(url);
@@ -20,11 +20,7 @@ export async function loadStarterWorkspace(token: string): Promise<void> {
     return res.source;
   };
 
-  const reddit = await ensureSource(
-    'r/developersIndia',
-    'REDDIT_RSS',
-    'https://www.reddit.com/r/developersIndia/new/.rss',
-  );
+  const lobsters = await ensureSource('Lobsters', 'RSS', 'https://lobste.rs/rss');
   const hn = await ensureSource(
     'Hacker News',
     'HACKER_NEWS',
@@ -43,7 +39,7 @@ export async function loadStarterWorkspace(token: string): Promise<void> {
     const wl = await api.createWatchlist(token, {
       name: 'Internships & OAs',
       description: 'Summer 2027 SWE internships, OAs, and off-campus threads',
-      sourceIds: [reddit.id, hn.id, github.id],
+      sourceIds: [hn.id, github.id, lobsters.id],
     });
     await api.createRule(token, wl.watchlist.id, {
       name: '2027 SWE & OA Radar',
@@ -58,7 +54,7 @@ export async function loadStarterWorkspace(token: string): Promise<void> {
     const wl = await api.createWatchlist(token, {
       name: 'Backend & Systems',
       description: 'Databases, Redis, distributed systems, and engineering deep-dives',
-      sourceIds: [hn.id, reddit.id],
+      sourceIds: [hn.id, lobsters.id],
     });
     await api.createRule(token, wl.watchlist.id, {
       name: 'Database & Infra Alerts',
@@ -69,9 +65,16 @@ export async function loadStarterWorkspace(token: string): Promise<void> {
     });
   }
 
-  await Promise.all([
-    api.pollSource(token, reddit.id),
+  const results = await Promise.allSettled([
+    api.pollSource(token, lobsters.id),
     api.pollSource(token, hn.id),
     api.pollSource(token, github.id),
   ]);
+
+  if (results.every((r) => r.status === 'rejected')) {
+    const firstErr = results[0];
+    if (firstErr.status === 'rejected') {
+      throw firstErr.reason;
+    }
+  }
 }
