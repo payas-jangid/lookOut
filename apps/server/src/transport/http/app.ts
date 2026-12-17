@@ -71,10 +71,7 @@ export function createApp(deps: CreateAppDeps): Express {
         res.setHeader('Access-Control-Allow-Origin', allowAll ? '*' : origin);
         res.setHeader('Vary', 'Origin');
         res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
-        res.setHeader(
-          'Access-Control-Allow-Headers',
-          'Authorization, Content-Type, X-Request-Id',
-        );
+        res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Request-Id');
       }
       if (req.method === 'OPTIONS') {
         res.status(204).send();
