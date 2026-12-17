@@ -105,6 +105,15 @@ export const openApiSpec = {
         responses: { '204': { description: 'Deleted' }, '404': { description: 'Not found' } },
       },
     },
+    '/api/v1/sources/{id}/poll': {
+      post: {
+        tags: ['Sources'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Trigger an immediate feed poll and DSA ingestion for a source',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: 'Poll outcome' }, '404': { description: 'Not found' } },
+      },
+    },
     '/api/v1/watchlists': {
       get: {
         tags: ['Watchlists'],

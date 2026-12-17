@@ -39,5 +39,8 @@ jobs:
       - name: Build server
         run: npm run build
 
-      - name: Run unit and boundary tests
+      - name: Run unit, boundary, eval, and API tests
         run: npm test
+
+      - name: Run live WebSocket integration tests
+        run: npm run test:realtime

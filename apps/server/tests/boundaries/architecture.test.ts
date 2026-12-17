@@ -74,6 +74,7 @@ describe('Architecture layer boundaries', () => {
       'jsonwebtoken',
       'swagger-ui-express',
       'zod',
+      'fast-xml-parser',
     ]);
 
     for (const file of appFiles) {
