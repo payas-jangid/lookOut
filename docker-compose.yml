@@ -1,32 +1,31 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: pulsesieve-postgres
+    container_name: lookout-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-pulsesieve}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pulsesieve_dev}
-      POSTGRES_DB: ${POSTGRES_DB:-pulsesieve}
+      POSTGRES_USER: ${POSTGRES_USER:-lookout}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lookout_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-lookout}
     ports:
       - '${POSTGRES_PORT:-5433}:5432'
     volumes:
-      - pulsesieve_pgdata:/var/lib/postgresql/data
+      - lookout_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test:
-        ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-pulsesieve} -d ${POSTGRES_DB:-pulsesieve}']
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-lookout} -d ${POSTGRES_DB:-lookout}']
       interval: 5s
       timeout: 5s
       retries: 10
 
   redis:
     image: redis:7-alpine
-    container_name: pulsesieve-redis
+    container_name: lookout-redis
     restart: unless-stopped
     command: ['redis-server', '--appendonly', 'yes']
     ports:
       - '${REDIS_PORT:-6380}:6379'
     volumes:
-      - pulsesieve_redisdata:/data
+      - lookout_redisdata:/data
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
       interval: 5s
@@ -34,5 +33,5 @@ services:
       retries: 10
 
 volumes:
-  pulsesieve_pgdata:
-  pulsesieve_redisdata:
+  lookout_pgdata:
+  lookout_redisdata:
