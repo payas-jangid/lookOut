@@ -7,7 +7,7 @@ const envSchema = z.object({
   DATABASE_URL: z
     .string()
     .min(1)
-    .default('postgresql://pulsesieve:pulsesieve_dev@localhost:5433/pulsesieve?schema=public'),
+    .default('postgresql://lookout:lookout_dev@localhost:5433/lookout?schema=public'),
   REDIS_URL: z.string().min(1).default('redis://localhost:6380'),
   FEED_MODE: z.enum(['mock', 'live']).default('mock'),
   JWT_SECRET: z.string().min(16).default('dev-only-change-me-in-production-32chars'),

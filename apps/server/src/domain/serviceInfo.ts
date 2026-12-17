@@ -1,4 +1,4 @@
-export const SERVICE_NAME = 'pulsesieve-server' as const;
+export const SERVICE_NAME = 'lookout-server' as const;
 
 export type DependencyStatus = 'up' | 'down';
 

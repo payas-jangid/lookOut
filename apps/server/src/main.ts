@@ -20,7 +20,7 @@ async function bootstrap(): Promise<void> {
   });
 
   const server = app.listen(config.PORT, () => {
-    logger.info('PulseSieve server listening', {
+    logger.info('lookOut server listening', {
       port: config.PORT,
       env: config.NODE_ENV,
       feedMode: config.FEED_MODE,
