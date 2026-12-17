@@ -10,6 +10,8 @@ const envSchema = z.object({
     .default('postgresql://lookout:lookout_dev@localhost:5433/lookout?schema=public'),
   REDIS_URL: z.string().min(1).default('redis://localhost:6380'),
   FEED_MODE: z.enum(['mock', 'live']).default('mock'),
+  STORAGE_MODE: z.enum(['prisma', 'memory']).default('prisma'),
+  CORS_ORIGIN: z.string().default('http://localhost:5173,http://127.0.0.1:5173'),
   JWT_SECRET: z.string().min(16).default('dev-only-change-me-in-production-32chars'),
   RATE_LIMIT_WINDOW_SEC: z.coerce.number().int().min(1).max(3600).default(60),
   RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().min(1).max(100_000).default(120),
