@@ -1,8 +1,8 @@
-# PulseSieve
+# lookOut
 
 > A high-throughput, zero-LLM feed deduplication, story clustering, and real-time keyword alert backend.
 
-Follow subreddits (`.rss`), Hacker News, GitHub release/commit feeds (`.atom`), and tech blogs under custom **Watchlists** (e.g., _Internships & OAs_, _Backend & Systems_, _Music & Hobbies_). Instead of dumping the same story reposted across 10 sources, **PulseSieve** collapses near-duplicates into a single canonical story cluster and pushes live keyword alerts over WebSockets.
+Follow subreddits (`.rss`), Hacker News, GitHub release/commit feeds (`.atom`), and tech blogs under custom **Watchlists** (e.g., _Internships & OAs_, _Backend & Systems_, _Music & Hobbies_). Instead of dumping the same story reposted across 10 sources, **lookOut** collapses near-duplicates into a single canonical story cluster and pushes live keyword alerts over WebSockets.
 
 ---
 

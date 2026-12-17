@@ -1,4 +1,4 @@
-# PulseSieve — Engineering Plan & Architecture Guardrails
+# lookOut — Engineering Plan & Architecture Guardrails
 
 > High-throughput, zero-LLM feed deduplication, story clustering, and real-time keyword alert engine.
 
@@ -30,7 +30,7 @@ domain/         (Pure TS DSA & invariants)                          ──▶ ZE
 ## 2. Target Repository Layout
 
 ```text
-pulsesieve/
+lookOut/
 ├── .github/workflows/ci.yml
 ├── apps/
 │   ├── server/
