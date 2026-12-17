@@ -1,0 +1,37 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: lookout-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-lookout}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lookout_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-lookout}
+    ports:
+      - '${POSTGRES_PORT:-5433}:5432'
+    volumes:
+      - lookout_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-lookout} -d ${POSTGRES_DB:-lookout}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: lookout-redis
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '${REDIS_PORT:-6380}:6379'
+    volumes:
+      - lookout_redisdata:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  lookout_pgdata:
+  lookout_redisdata:

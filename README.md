@@ -1,8 +1,8 @@
-# PulseSieve
+# lookOut
 
 > A high-throughput, zero-LLM feed deduplication, story clustering, and real-time keyword alert backend.
 
-Follow subreddits (`.rss`), Hacker News, GitHub release/commit feeds (`.atom`), and tech blogs under custom **Watchlists** (e.g., *Internships & OAs*, *Backend & Systems*, *Music & Hobbies*). Instead of dumping the same story reposted across 10 sources, **PulseSieve** collapses near-duplicates into a single canonical story cluster and pushes live keyword alerts over WebSockets.
+Follow subreddits (`.rss`), Hacker News, GitHub release/commit feeds (`.atom`), and tech blogs under custom **Watchlists** (e.g., _Internships & OAs_, _Backend & Systems_, _Music & Hobbies_). Instead of dumping the same story reposted across 10 sources, **lookOut** collapses near-duplicates into a single canonical story cluster and pushes live keyword alerts over WebSockets.
 
 ---
 
@@ -42,12 +42,12 @@ Follow subreddits (`.rss`), Hacker News, GitHub release/commit feeds (`.atom`), 
 
 ## Tech Stack
 
-* **Runtime & Language:** Node.js, TypeScript (strict)
-* **Backend & Real-Time:** Express.js, `ws` (WebSockets), Zod, Pino, OpenAPI/Swagger
-* **Data & Queues:** PostgreSQL, Prisma ORM, Redis (`ioredis`), BullMQ
-* **Algorithms (Zero-LLM Core):** URL Canonicalization, Bloom Filter, Shingling + MinHash/LSH, 64-bit SimHash, Union-Find (DSU), Aho-Corasick Multi-Pattern Automaton
-* **Testing, Benchmarks & CI:** Vitest, Supertest, ESLint boundary rules, k6, Docker Compose, GitHub Actions
-* **Frontend (Phase 5):** React, TypeScript, Vite
+- **Runtime & Language:** Node.js, TypeScript (strict)
+- **Backend & Real-Time:** Express.js, `ws` (WebSockets), Zod, Pino, OpenAPI/Swagger
+- **Data & Queues:** PostgreSQL, Prisma ORM, Redis (`ioredis`), BullMQ
+- **Algorithms (Zero-LLM Core):** URL Canonicalization, Bloom Filter, Shingling + MinHash/LSH, 64-bit SimHash, Union-Find (DSU), Aho-Corasick Multi-Pattern Automaton
+- **Testing, Benchmarks & CI:** Vitest, Supertest, ESLint boundary rules, k6, Docker Compose, GitHub Actions
+- **Frontend (Phase 5):** React, TypeScript, Vite
 
 ---
 
@@ -55,27 +55,33 @@ Follow subreddits (`.rss`), Hacker News, GitHub release/commit feeds (`.atom`), 
 
 See [`PLAN.md`](./PLAN.md) for architectural guardrails, layer boundaries, and detailed checklists.
 
-| Phase | Scope | Status |
-| :--- | :--- | :--- |
-| **Phase 0** | Foundation, Docker Compose, `/health` & `/ready`, Boundary Rules, CI | Pending |
-| **Phase 1** | Pure Domain & DSA Engine (Bloom, MinHash/LSH, SimHash, DSU, Aho-Corasick) | Pending |
-| **Phase 2** | Persistence (Prisma), Ports/Adapters, Auth & REST API | Pending |
-| **Phase 3** | Pluggable Feed Ingestion Workers & Real-Time `ws` Alerts | Pending |
-| **Phase 4** | Rate Limiting, Observability & k6 Load Benchmarks | Pending |
-| **Phase 5** | Thin React Watchlist & Cluster UI | Pending |
-| **Phase 6** | Production Deployment (`DEPLOY.md`) & Final Verification | Pending |
+| Phase       | Scope                                                                     | Status   |
+| :---------- | :------------------------------------------------------------------------ | :------- |
+| **Phase 0** | Foundation, Docker Compose, `/health` & `/ready`, Boundary Rules, CI      | Complete |
+| **Phase 1** | Pure Domain & DSA Engine (Bloom, MinHash/LSH, SimHash, DSU, Aho-Corasick) | Pending  |
+| **Phase 2** | Persistence (Prisma), Ports/Adapters, Auth & REST API                     | Pending  |
+| **Phase 3** | Pluggable Feed Ingestion Workers & Real-Time `ws` Alerts                  | Pending  |
+| **Phase 4** | Rate Limiting, Observability & k6 Load Benchmarks                         | Pending  |
+| **Phase 5** | Thin React Watchlist & Cluster UI                                         | Pending  |
+| **Phase 6** | Production Deployment (`DEPLOY.md`) & Final Verification                  | Pending  |
 
 ---
 
-## Local Development (Phase 0 Preview)
-
-> Commands below will become active once Phase 0 scaffolding completes.
+## Local Development
 
 ```bash
 cp .env.example .env
 docker compose up -d
 npm install
+npm run dev
+```
+
+Run checks:
+
+```bash
+npm run format:check
 npm run lint
 npm run typecheck
+npm run build
 npm test
 ```
