@@ -162,13 +162,13 @@ export async function startServer(overrides: StartServerOverrides = {}): Promise
 
   if (storageMode === 'memory') {
     pollQueue = new InlineIngestionQueue(pollSourceService, logger);
-    pollScheduler = new PollScheduler(pollSourceService, pollQueue, logger, 30_000);
+    pollScheduler = new PollScheduler(pollSourceService, pollQueue, logger, config.POLL_TICK_MS);
   } else {
     const queueConn = createBullMqConnection(config.REDIS_URL);
     const workerConn = createBullMqConnection(config.REDIS_URL);
     pollQueue = new BullMqIngestionQueue(queueConn, logger);
     const pollWorker = createPollWorker(workerConn, pollSourceService, logger);
-    pollScheduler = new PollScheduler(pollSourceService, pollQueue, logger, 30_000);
+    pollScheduler = new PollScheduler(pollSourceService, pollQueue, logger, config.POLL_TICK_MS);
     postServerHooks.unshift({ name: 'pollWorker', close: () => pollWorker.close() });
   }
   pollScheduler.start();
