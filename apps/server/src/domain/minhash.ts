@@ -1,7 +1,7 @@
 import { fnv1a32 } from './hashing.js';
 
 const MERSENNE_PRIME_31 = 2147483647n; // 2^31 - 1
-const MAX_UINT32 = 0xffffffff;
+const MAX_MINHASH_VALUE = 2147483647; // Fits both Uint32Array and signed Postgres INT4
 
 export const DEFAULT_MINHASH_PERMUTATIONS = 96;
 export const DEFAULT_LSH_BANDS = 32;
@@ -44,7 +44,7 @@ export function computeMinHashSignature(
   }
 
   const sig = new Uint32Array(numPermutations);
-  sig.fill(MAX_UINT32);
+  sig.fill(MAX_MINHASH_VALUE);
 
   const perms = getPermutations(numPermutations);
 
