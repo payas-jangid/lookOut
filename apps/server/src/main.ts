@@ -1,8 +1,28 @@
 import 'dotenv/config';
+import { randomUUID } from 'node:crypto';
+import { Redis } from 'ioredis';
+import { AlertRuleService } from './application/useCases/alertRuleService.js';
+import { AuthService } from './application/useCases/authService.js';
+import { FeedService } from './application/useCases/feedService.js';
+import { IngestService } from './application/useCases/ingestService.js';
+import { SourceService } from './application/useCases/sourceService.js';
+import { WatchlistService } from './application/useCases/watchlistService.js';
+import { JwtTokenService } from './infrastructure/auth/jwtTokenService.js';
+import { ScryptPasswordHasher } from './infrastructure/auth/scryptHasher.js';
+import { RedisCacheAdapter } from './infrastructure/cache/redisCache.js';
 import { loadConfig } from './infrastructure/config/env.js';
 import { PostgresReadinessProbe } from './infrastructure/health/postgresProbe.js';
 import { RedisReadinessProbe } from './infrastructure/health/redisProbe.js';
 import { PinoLoggerAdapter, createPinoInstance } from './infrastructure/logger/pinoLogger.js';
+import {
+  PrismaAlertHitRepository,
+  PrismaAlertRuleRepository,
+  PrismaClusterRepository,
+  PrismaSourceRepository,
+  PrismaUserRepository,
+  PrismaWatchlistRepository,
+  createPrismaClient,
+} from './infrastructure/persistence/prisma/prismaRepositories.js';
 import { createApp } from './transport/http/app.js';
 
 async function bootstrap(): Promise<void> {
@@ -13,10 +33,44 @@ async function bootstrap(): Promise<void> {
   const postgresProbe = new PostgresReadinessProbe(config.DATABASE_URL);
   const redisProbe = new RedisReadinessProbe(config.REDIS_URL);
 
+  const prisma = createPrismaClient(config.DATABASE_URL);
+  const redis = new Redis(config.REDIS_URL, {
+    lazyConnect: true,
+    maxRetriesPerRequest: 1,
+    enableOfflineQueue: false,
+  });
+  redis.on('error', () => {});
+
+  const userRepo = new PrismaUserRepository(prisma);
+  const sourceRepo = new PrismaSourceRepository(prisma);
+  const watchlistRepo = new PrismaWatchlistRepository(prisma);
+  const ruleRepo = new PrismaAlertRuleRepository(prisma);
+  const clusterRepo = new PrismaClusterRepository(prisma);
+  const alertHitRepo = new PrismaAlertHitRepository(prisma);
+  const cache = new RedisCacheAdapter(redis, logger);
+  const hasher = new ScryptPasswordHasher();
+  const tokens = new JwtTokenService(config.JWT_SECRET);
+
   const app = createApp({
     logger,
     pinoInstance,
     readinessProbes: [postgresProbe, redisProbe],
+    api: {
+      tokens,
+      authService: new AuthService(userRepo, hasher, tokens, randomUUID),
+      sourceService: new SourceService(sourceRepo),
+      watchlistService: new WatchlistService(watchlistRepo, sourceRepo, cache),
+      alertRuleService: new AlertRuleService(ruleRepo, watchlistRepo),
+      ingestService: new IngestService(
+        sourceRepo,
+        watchlistRepo,
+        ruleRepo,
+        clusterRepo,
+        alertHitRepo,
+        cache,
+      ),
+      feedService: new FeedService(clusterRepo, watchlistRepo, alertHitRepo, cache),
+    },
   });
 
   const server = app.listen(config.PORT, () => {
@@ -34,7 +88,8 @@ async function bootstrap(): Promise<void> {
     logger.info('Received shutdown signal, draining connections', { signal });
 
     server.close(async () => {
-      await Promise.allSettled([postgresProbe.close(), redisProbe.close()]);
+      await Promise.allSettled([postgresProbe.close(), redisProbe.close(), prisma.$disconnect()]);
+      redis.disconnect();
       logger.info('Graceful shutdown complete');
       process.exit(0);
     });

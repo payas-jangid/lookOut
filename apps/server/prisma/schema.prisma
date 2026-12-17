@@ -1,0 +1,164 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SourceKind {
+  RSS
+  REDDIT_RSS
+  GITHUB_ATOM
+  HACKER_NEWS
+  MOCK
+}
+
+enum MatchMode {
+  ANY
+  ALL
+}
+
+model User {
+  id           String      @id @default(uuid())
+  email        String      @unique
+  username     String      @unique
+  passwordHash String
+  isGuest      Boolean     @default(false)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  sources      Source[]
+  watchlists   Watchlist[]
+  alertHits    AlertHit[]
+}
+
+model Source {
+  id              String            @id @default(uuid())
+  userId          String
+  name            String
+  kind            SourceKind
+  url             String
+  canonicalUrl    String
+  etag            String?
+  lastModified    String?
+  isActive        Boolean           @default(true)
+  pollIntervalSec Int               @default(300)
+  lastPolledAt    DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  articles        Article[]
+  watchlists      WatchlistSource[]
+
+  @@unique([userId, canonicalUrl])
+  @@index([isActive, lastPolledAt])
+}
+
+model Watchlist {
+  id          String            @id @default(uuid())
+  userId      String
+  name        String
+  description String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rules       AlertRule[]
+  sources     WatchlistSource[]
+  alertHits   AlertHit[]
+
+  @@unique([userId, name])
+}
+
+model WatchlistSource {
+  watchlistId String
+  sourceId    String
+  watchlist   Watchlist @relation(fields: [watchlistId], references: [id], onDelete: Cascade)
+  source      Source    @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@id([watchlistId, sourceId])
+}
+
+model AlertRule {
+  id           String     @id @default(uuid())
+  watchlistId  String
+  name         String
+  includeTerms String[]
+  excludeTerms String[]
+  matchMode    MatchMode  @default(ANY)
+  wholeWord    Boolean    @default(true)
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  watchlist    Watchlist  @relation(fields: [watchlistId], references: [id], onDelete: Cascade)
+  alertHits    AlertHit[]
+
+  @@index([watchlistId, isActive])
+}
+
+model Cluster {
+  id                    String     @id @default(uuid())
+  clusterKey            String     @unique
+  canonicalTitle        String
+  canonicalUrl          String
+  canonicalUrlHash      String
+  representativeSummary String?
+  sourceCount           Int        @default(1)
+  articleCount          Int        @default(1)
+  totalEngagement       Int        @default(0)
+  rankScore             Float      @default(0)
+  latestPublishedAt     DateTime
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+  articles              Article[]
+  alertHits             AlertHit[]
+
+  @@index([rankScore(sort: Desc), latestPublishedAt(sort: Desc)])
+  @@index([canonicalUrlHash])
+}
+
+model Article {
+  id               String     @id @default(uuid())
+  sourceId         String
+  clusterId        String
+  externalId       String?
+  rawUrl           String
+  canonicalUrl     String
+  urlHash          String
+  title            String
+  summary          String?
+  author           String?
+  engagementScore  Int        @default(0)
+  simhashHex       String
+  minhashSignature Int[]
+  publishedAt      DateTime
+  ingestedAt       DateTime   @default(now())
+  source           Source     @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  cluster          Cluster    @relation(fields: [clusterId], references: [id], onDelete: Cascade)
+  alertHits        AlertHit[]
+
+  @@unique([sourceId, urlHash])
+  @@index([urlHash])
+  @@index([clusterId])
+  @@index([publishedAt(sort: Desc)])
+}
+
+model AlertHit {
+  id           String    @id @default(uuid())
+  userId       String
+  watchlistId  String
+  ruleId       String
+  articleId    String
+  clusterId    String
+  matchedTerms String[]
+  isRead       Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  watchlist    Watchlist @relation(fields: [watchlistId], references: [id], onDelete: Cascade)
+  rule         AlertRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  article      Article   @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  cluster      Cluster   @relation(fields: [clusterId], references: [id], onDelete: Cascade)
+
+  @@unique([ruleId, clusterId])
+  @@index([userId, isRead, createdAt(sort: Desc)])
+}

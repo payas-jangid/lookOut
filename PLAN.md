@@ -77,11 +77,11 @@ lookOut/
 
 ### Phase 2 — Persistence, Auth & REST API (`feat/phase-2-persistence-api`)
 
-- [ ] Define repository/cache TypeScript ports and deterministic InMemory adapters
-- [ ] Design Prisma schema (`User`, `Source`, `Article`, `Cluster`, `Watchlist`, `AlertRule`, `AlertHit`) and run migrations
-- [ ] Implement lightweight JWT auth, Zod validation, and structured error middleware
-- [ ] Build REST API endpoints (sources, watchlists, alert rules, deduplicated cluster feed, search, alerts) + Swagger/OpenAPI
-- [ ] Add service and API integration tests
+- [x] Define repository/cache TypeScript ports and deterministic InMemory adapters
+- [x] Design Prisma schema (`User`, `Source`, `Article`, `Cluster`, `Watchlist`, `AlertRule`, `AlertHit`) and run migrations
+- [x] Implement lightweight JWT auth, Zod validation, and structured error middleware
+- [x] Build REST API endpoints (sources, watchlists, alert rules, deduplicated cluster feed, search, alerts) + Swagger/OpenAPI
+- [x] Add service and API integration tests
 
 ### Phase 3 — Feed Ingestion Workers & Real-Time Alerts (`feat/phase-3-ingestion-realtime`)
 
