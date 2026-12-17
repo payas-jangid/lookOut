@@ -85,10 +85,10 @@ lookOut/
 
 ### Phase 3 — Feed Ingestion Workers & Real-Time Alerts (`feat/phase-3-ingestion-realtime`)
 
-- [ ] Implement `FeedSourcePort` with `RssAtomAdapter` (Reddit `.rss`, GitHub `.atom`, blogs with ETag/backoff), `HackerNewsAdapter`, and deterministic `MockFeedAdapter`
-- [ ] Build BullMQ/Redis ingestion worker running the full idempotent DSA pipeline
-- [ ] Wire Redis Pub/Sub + `ws` gateway for live watchlist alerts and cluster updates
-- [ ] Add end-to-end worker and WebSocket integration tests
+- [x] Implement `FeedSourcePort` with `RssAtomAdapter` (Reddit `.rss`, GitHub `.atom`, blogs with ETag/backoff), `HackerNewsAdapter`, and deterministic `MockFeedAdapter`
+- [x] Build BullMQ/Redis ingestion worker running the full idempotent DSA pipeline
+- [x] Wire Redis Pub/Sub + `ws` gateway for live watchlist alerts and cluster updates
+- [x] Add end-to-end worker and WebSocket integration tests
 
 ### Phase 4 — Observability, Rate Limiting & Load Benchmarks (`feat/phase-4-benchmarks-observability`)
 
