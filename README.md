@@ -47,7 +47,8 @@ Follow subreddits (`.rss`), Hacker News, GitHub release/commit feeds (`.atom`), 
 - **Data & Queues:** PostgreSQL, Prisma ORM, Redis (`ioredis`), BullMQ
 - **Algorithms (Zero-LLM Core):** URL Canonicalization, Bloom Filter, Shingling + MinHash/LSH, 64-bit SimHash, Union-Find (DSU), Aho-Corasick Multi-Pattern Automaton
 - **Testing, Benchmarks & CI:** Vitest, Supertest, ESLint boundary rules, k6, Docker Compose, GitHub Actions
-- **Frontend (Phase 5):** React, TypeScript, Vite
+- **Frontend:** React, TypeScript, Vite
+- **Deployment:** Multi-stage Dockerfiles, Nginx SPA/reverse proxy, Render Blueprint, Vercel, Neon PostgreSQL, Upstash Redis
 
 ---
 
@@ -63,7 +64,27 @@ See [`PLAN.md`](./PLAN.md) for architectural guardrails, layer boundaries, and d
 | **Phase 3** | Pluggable Feed Ingestion Workers & Real-Time `ws` Alerts                  | Complete |
 | **Phase 4** | Rate Limiting, Observability & k6 Load Benchmarks                         | Complete |
 | **Phase 5** | Thin React Watchlist & Cluster UI                                         | Complete |
-| **Phase 6** | Production Deployment (`DEPLOY.md`) & Final Verification                  | Pending  |
+| **Phase 6** | Production Deployment (`DEPLOY.md`) & Final Verification                  | Complete |
+
+---
+
+## Measured Benchmarks & Evals
+
+Measured locally with `npm run bench` (zero-DB/network `InMemory` benchmark harness on Node.js) and Vitest eval suites (`npm test`):
+
+| Benchmark / Eval             | Scope & Workload                                                                    | Observed Result                                                                                 |
+| :--------------------------- | :---------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- |
+| **DSA Ingestion Pipeline**   | `2,000` cross-posted docs vs `500` active Aho-Corasick rules (`0` DB/network I/O)   | **`601 articles/sec`**, `2,000` docs → `500` clusters; `p50=1.42ms`, `p95=3.75ms`, `p99=5.32ms` |
+| **HTTP Cached Feed**         | `1,000` `GET` requests at concurrency `25` (`0` failures)                           | **`1,204 req/sec`**, `p50=19.58ms`, `p95=23.99ms`, `p99=49.97ms`                                |
+| **WebSocket Alert Fan-Out**  | `5` ingested alerts pushed across `25` concurrent WS clients                        | **`220.6ms`** total for `125` delivered frames                                                  |
+| **Duplicate Detection Eval** | `40` labeled article pairs (`dedupEval.test.ts`)                                    | **`100.0%` precision**, **`100.0%` recall** (`TP=20, FP=0, FN=0, TN=20`)                        |
+| **Alert Rule Eval**          | `25` labeled multi-rule cases + `500 rules x 1,000 docs` pass (`alertEval.test.ts`) | **`25/25` exact matches**                                                                       |
+
+---
+
+## Production Deployment
+
+See [`DEPLOY.md`](./DEPLOY.md) for step-by-step cloud deployment (**Neon PostgreSQL + Upstash Redis + Render Docker + Vercel**) and self-hosted production Docker Compose (`docker compose -f docker-compose.prod.yml up --build -d`).
 
 ---
 

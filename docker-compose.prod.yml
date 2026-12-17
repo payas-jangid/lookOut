@@ -1,0 +1,66 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-lookout}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lookout_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-lookout}
+    volumes:
+      - lookout_prod_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-lookout} -d ${POSTGRES_DB:-lookout}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes']
+    volumes:
+      - lookout_prod_redisdata:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  server:
+    build:
+      context: .
+      dockerfile: apps/server/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      STORAGE_MODE: prisma
+      RUN_MIGRATIONS: 'true'
+      FEED_MODE: ${FEED_MODE:-live}
+      POLL_TICK_MS: ${POLL_TICK_MS:-60000}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-lookout}:${POSTGRES_PASSWORD:-lookout_dev}@postgres:5432/${POSTGRES_DB:-lookout}?schema=public
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:?Set a strong JWT_SECRET (min 16 chars) for production}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080}
+    ports:
+      - '${SERVER_PORT:-4000}:4000'
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - '${WEB_PORT:-8080}:80'
+
+volumes:
+  lookout_prod_pgdata:
+  lookout_prod_redisdata:

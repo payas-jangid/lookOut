@@ -103,5 +103,5 @@ lookOut/
 
 ### Phase 6 — Production Deployment & Polish (`feat/phase-6-deploy-docs`)
 
-- [ ] Add production Dockerfiles and `DEPLOY.md` (Render + Neon Postgres + Upstash Redis + Vercel)
-- [ ] Run final full verification and update `README.md` with directly measured benchmarks
+- [x] Add production Dockerfiles and `DEPLOY.md` (Render + Neon Postgres + Upstash Redis + Vercel)
+- [x] Run final full verification and update `README.md` with directly measured benchmarks
