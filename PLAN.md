@@ -92,9 +92,9 @@ lookOut/
 
 ### Phase 4 — Observability, Rate Limiting & Load Benchmarks (`feat/phase-4-benchmarks-observability`)
 
-- [ ] Add Redis sliding-window rate limiter, correlation IDs, and pipeline stage latency metrics
-- [ ] Implement graceful shutdown draining workers, DB/Redis clients, and WebSocket connections
-- [ ] Add **k6** HTTP/WS load scripts and benchmark DSA pipeline ingestion throughput & query p95/p99
+- [x] Add Redis sliding-window rate limiter, correlation IDs, and pipeline stage latency metrics
+- [x] Implement graceful shutdown draining workers, DB/Redis clients, and WebSocket connections
+- [x] Add **k6** HTTP/WS load scripts and benchmark DSA pipeline ingestion throughput & query p95/p99
 
 ### Phase 5 — Thin Frontend Feed & Watchlist UI (`feat/phase-5-web-ui`)
 

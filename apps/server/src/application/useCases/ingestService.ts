@@ -19,6 +19,7 @@ import type {
   AlertRuleRepositoryPort,
   CachePort,
   ClusterRepositoryPort,
+  MetricsPort,
   RealtimeEventBusPort,
   SourceRepositoryPort,
   WatchlistRepositoryPort,
@@ -76,6 +77,7 @@ export class IngestService {
     private readonly alertHits: AlertHitRepositoryPort,
     private readonly cache: CachePort,
     private readonly eventBus?: RealtimeEventBusPort,
+    private readonly metrics?: MetricsPort,
   ) {}
 
   async ingestBatch(input: {
@@ -133,6 +135,7 @@ export class IngestService {
     const createdAlerts: AlertHitRecord[] = [];
 
     for (const item of input.items) {
+      const canonStart = performance.now();
       let canonicalUrl: string;
       let urlHash: string;
       try {
@@ -142,6 +145,10 @@ export class IngestService {
       } catch (err) {
         throw new ValidationError(err instanceof Error ? err.message : 'Invalid article URL');
       }
+      this.metrics?.observeDurationMs(
+        'ingest_stage_canonicalize_ms',
+        performance.now() - canonStart,
+      );
 
       if (sameSourceBloom.mightContain(urlHash)) {
         const alreadyInSource = await this.clusters.findArticleBySourceAndUrlHash(
@@ -150,10 +157,12 @@ export class IngestService {
         );
         if (alreadyInSource) {
           skippedDuplicateUrlCount += 1;
+          this.metrics?.incrementCounter('ingest_articles_total', { outcome: 'duplicate_url' });
           continue;
         }
       }
 
+      const dedupStart = performance.now();
       const publishedAt = item.publishedAt ?? now;
       const summary = item.summary?.trim() || null;
       const title = item.title.trim();
@@ -193,6 +202,10 @@ export class IngestService {
           }
         }
       }
+      this.metrics?.observeDurationMs(
+        'ingest_stage_dedup_cluster_ms',
+        performance.now() - dedupStart,
+      );
 
       const articleInput = {
         sourceId: input.sourceId,
@@ -277,6 +290,9 @@ export class IngestService {
       }
 
       ingestedCount += 1;
+      this.metrics?.incrementCounter('ingest_articles_total', {
+        outcome: isNewCluster ? 'created_cluster' : 'merged_cluster',
+      });
       byId.set(persistedArticle.id, persistedArticle);
       if (!byUrlHash.has(urlHash)) {
         byUrlHash.set(urlHash, persistedArticle);
@@ -293,7 +309,9 @@ export class IngestService {
         });
       }
 
+      const ahoStart = performance.now();
       const ruleMatches = ruleEngine.evaluate(combined);
+      this.metrics?.observeDurationMs('ingest_stage_aho_corasick_ms', performance.now() - ahoStart);
       for (const match of ruleMatches) {
         const hitRes = await this.alertHits.createIfAbsent({
           userId: input.userId,
@@ -305,6 +323,7 @@ export class IngestService {
         });
         if (hitRes.created) {
           createdAlerts.push(hitRes.hit);
+          this.metrics?.incrementCounter('alert_hits_total');
           if (this.eventBus) {
             await this.eventBus.publish({
               type: 'alert.created',

@@ -11,6 +11,9 @@ const envSchema = z.object({
   REDIS_URL: z.string().min(1).default('redis://localhost:6380'),
   FEED_MODE: z.enum(['mock', 'live']).default('mock'),
   JWT_SECRET: z.string().min(16).default('dev-only-change-me-in-production-32chars'),
+  RATE_LIMIT_WINDOW_SEC: z.coerce.number().int().min(1).max(3600).default(60),
+  RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().min(1).max(100_000).default(120),
+  RATE_LIMIT_INGEST_MAX: z.coerce.number().int().min(1).max(50_000).default(30),
 });
 
 export type AppConfig = z.infer<typeof envSchema>;
