@@ -1,6 +1,8 @@
 import inject, { type DispatchFunc } from 'light-my-request';
 import { describe, expect, it } from 'vitest';
 import type { ReadinessProbePort } from '../../src/application/ports/index.js';
+import { UpstreamFeedError } from '../../src/application/errors.js';
+import type { Request, Response } from 'express';
 import {
   SERVICE_NAME,
   evaluateReadiness,
@@ -10,6 +12,7 @@ import {
 import { InMemoryDependencyProbe } from '../../src/infrastructure/health/inMemoryProbe.js';
 import { NoopLogger } from '../../src/infrastructure/logger/pinoLogger.js';
 import { createApp } from '../../src/transport/http/app.js';
+import { createErrorHandler } from '../../src/transport/http/middleware/errorHandler.js';
 
 describe('evaluateReadiness (domain)', () => {
   it('returns ready when all dependency checks are up', () => {
@@ -105,5 +108,37 @@ describe('HTTP health and readiness routes', () => {
     expect(body.status).toBe('not_ready');
     expect(body.checks.redis?.status).toBe('down');
     expect(body.checks.redis?.detail).toBe('Unexpected socket timeout');
+  });
+
+  it('maps UpstreamFeedError to HTTP 502 BAD_GATEWAY instead of 500', () => {
+    const handler = createErrorHandler(new NoopLogger());
+    let statusCode = 0;
+    let payload: unknown;
+    const res = {
+      status(code: number) {
+        statusCode = code;
+        return this;
+      },
+      json(body: unknown) {
+        payload = body;
+        return this;
+      },
+    } as unknown as Response;
+
+    handler(
+      new UpstreamFeedError('Feed HTTP 403 for https://example.com/.rss', { upstreamStatus: 403 }),
+      {} as Request,
+      res,
+      () => {},
+    );
+
+    expect(statusCode).toBe(502);
+    expect(payload).toEqual({
+      error: {
+        code: 'BAD_GATEWAY',
+        message: 'Feed HTTP 403 for https://example.com/.rss',
+        details: { upstreamStatus: 403 },
+      },
+    });
   });
 });

@@ -1,3 +1,4 @@
+import { UpstreamFeedError } from '../../application/errors.js';
 import type { SourceKind } from '../../application/models.js';
 import type {
   FeedFetchRequest,
@@ -89,9 +90,18 @@ export class HackerNewsFeedAdapter implements FeedSourcePort {
     try {
       const res = await this.fetchFn(url, { signal: controller.signal });
       if (!res.ok) {
-        throw new Error(`HN API HTTP ${res.status} for ${url}`);
+        throw new UpstreamFeedError(`HN API HTTP ${res.status} for ${url}`, {
+          upstreamStatus: res.status,
+          url,
+        });
       }
       return (await res.json()) as T;
+    } catch (err) {
+      if (err instanceof UpstreamFeedError) throw err;
+      throw new UpstreamFeedError(
+        `HN API request failed for ${url}: ${err instanceof Error ? err.message : 'Unknown error'}`,
+        { url },
+      );
     } finally {
       clearTimeout(timer);
     }

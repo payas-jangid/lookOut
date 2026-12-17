@@ -10,6 +10,7 @@ const STATUS_MAP: Record<AppErrorCode, number> = {
   NOT_FOUND: 404,
   CONFLICT: 409,
   RATE_LIMITED: 429,
+  BAD_GATEWAY: 502,
   INTERNAL_ERROR: 500,
 };
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { UpstreamFeedError } from '../../src/application/errors.js';
 import type { SourceRecord } from '../../src/application/models.js';
 import { FeedAdapterRegistry } from '../../src/infrastructure/feeds/feedRegistry.js';
 import { HackerNewsFeedAdapter } from '../../src/infrastructure/feeds/hackerNewsAdapter.js';
@@ -102,6 +103,7 @@ describe('RssAtomFeedAdapter', () => {
       async () =>
         new Response('Too Many Requests', { status: 429, headers: { 'retry-after': '60' } }),
     );
+    await expect(adapter429.fetch({ source: makeSource({}) })).rejects.toThrow(UpstreamFeedError);
     await expect(adapter429.fetch({ source: makeSource({}) })).rejects.toThrow(
       /429.*retry-after: 60/,
     );

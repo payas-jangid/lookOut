@@ -1,4 +1,5 @@
 import { XMLParser } from 'fast-xml-parser';
+import { UpstreamFeedError } from '../../application/errors.js';
 import type { SourceKind } from '../../application/models.js';
 import type {
   FeedFetchRequest,
@@ -180,8 +181,9 @@ export class RssAtomFeedAdapter implements FeedSourcePort {
 
       if (!response.ok) {
         const retryAfter = response.headers.get('retry-after');
-        throw new Error(
+        throw new UpstreamFeedError(
           `Feed HTTP ${response.status} for ${request.source.url}${retryAfter ? ` (retry-after: ${retryAfter})` : ''}`,
+          { upstreamStatus: response.status, url: request.source.url },
         );
       }
 
@@ -194,6 +196,12 @@ export class RssAtomFeedAdapter implements FeedSourcePort {
         lastModified: nextLastModified,
         items,
       };
+    } catch (err) {
+      if (err instanceof UpstreamFeedError) throw err;
+      throw new UpstreamFeedError(
+        `Feed fetch failed for ${request.source.url}: ${err instanceof Error ? err.message : 'Unknown error'}`,
+        { url: request.source.url },
+      );
     } finally {
       clearTimeout(timer);
     }
