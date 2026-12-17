@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: lookout-api
+    runtime: docker
+    dockerfilePath: ./apps/server/Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: STORAGE_MODE
+        value: prisma
+      - key: RUN_MIGRATIONS
+        value: 'true'
+      - key: FEED_MODE
+        value: live
+      - key: POLL_TICK_MS
+        value: '300000'
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: RATE_LIMIT_WINDOW_SEC
+        value: '60'
+      - key: RATE_LIMIT_MAX_REQUESTS
+        value: '120'
+      - key: RATE_LIMIT_INGEST_MAX
+        value: '30'
