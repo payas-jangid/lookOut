@@ -61,11 +61,11 @@ pulsesieve/
 
 ### Phase 0 — Foundation & CI (`feat/phase-0-foundation`)
 
-- [ ] Initialize git repository, `.gitignore`, `.env.example`, and npm workspace layout
-- [ ] Configure strict TypeScript, ESLint (with `domain/` & `application/` boundary rules), Prettier, and Vitest
-- [ ] Add `docker-compose.yml` (PostgreSQL on port `5433`, Redis on port `6380`) and Zod-validated runtime config
-- [ ] Implement Pino structured logger and `/health` + `/ready` endpoints (real Postgres/Redis checks + InMemory test adapters)
-- [ ] Add unit & boundary smoke tests and `.github/workflows/ci.yml` (lint, typecheck, build, test)
+- [x] Initialize git repository, `.gitignore`, `.env.example`, and npm workspace layout
+- [x] Configure strict TypeScript, ESLint (with `domain/` & `application/` boundary rules), Prettier, and Vitest
+- [x] Add `docker-compose.yml` (PostgreSQL on port `5433`, Redis on port `6380`) and Zod-validated runtime config
+- [x] Implement Pino structured logger and `/health` + `/ready` endpoints (real Postgres/Redis checks + InMemory test adapters)
+- [x] Add unit & boundary smoke tests and `.github/workflows/ci.yml` (lint, typecheck, build, test)
 
 ### Phase 1 — Pure Domain & DSA Engine (`feat/phase-1-domain-dsa`)
 
