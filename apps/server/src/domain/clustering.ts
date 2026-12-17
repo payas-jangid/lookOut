@@ -12,6 +12,7 @@ import {
   buildShingles,
   extractNumericAnchors,
   extractProperNouns,
+  tokenizeText,
 } from './shingler.js';
 import { computeSimHash64, hammingDistance64 } from './simhash.js';
 
@@ -35,7 +36,8 @@ export interface DuplicateThresholds {
 
 export interface DuplicateDecision {
   readonly isDuplicate: boolean;
-  readonly reason: 'exact_url' | 'minhash_jaccard' | 'simhash' | 'rejected_entity_conflict' | 'below_threshold';
+  readonly reason:
+    'exact_url' | 'minhash_jaccard' | 'simhash' | 'rejected_entity_conflict' | 'below_threshold';
   readonly jaccardScore: number;
   readonly simhashDistance: number;
 }
@@ -83,15 +85,12 @@ const BOILERPLATE_PROPER_NOUNS = new Set([
   'hn',
 ]);
 
-function setsOverlap(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
-  for (const item of a) {
-    if (b.has(item)) return true;
-    // Allow prefix match for common aliases like postgres / postgresql
-    if (item.length >= 6) {
-      for (const other of b) {
-        if (other.length >= 6 && (item.startsWith(other) || other.startsWith(item))) {
-          return true;
-        }
+function tokenMatchesSet(token: string, set: ReadonlySet<string>): boolean {
+  if (set.has(token)) return true;
+  if (token.length >= 6) {
+    for (const other of set) {
+      if (other.length >= 6 && (token.startsWith(other) || other.startsWith(token))) {
+        return true;
       }
     }
   }
@@ -103,16 +102,29 @@ function hasEntityConflict(
   numsB: ReadonlySet<string>,
   nounsA: ReadonlySet<string>,
   nounsB: ReadonlySet<string>,
+  tokensA: ReadonlySet<string>,
+  tokensB: ReadonlySet<string>,
 ): boolean {
-  if (numsA.size > 0 && numsB.size > 0 && !setsOverlap(numsA, numsB)) {
-    return true;
+  // Symmetric numeric mismatch: e.g. "1097" vs "1098", "18" vs "17.2", "v25" vs "v1.3"
+  if (numsA.size > 0 && numsB.size > 0) {
+    const unmatchedA = Array.from(numsA).some((n) => !numsB.has(n));
+    const unmatchedB = Array.from(numsB).some((n) => !numsA.has(n));
+    if (unmatchedA && unmatchedB) {
+      return true;
+    }
   }
 
-  const specificA = new Set(Array.from(nounsA).filter((n) => !BOILERPLATE_PROPER_NOUNS.has(n)));
-  const specificB = new Set(Array.from(nounsB).filter((n) => !BOILERPLATE_PROPER_NOUNS.has(n)));
+  // Symmetric proper-noun mismatch (ignoring generic boilerplate nouns and checking
+  // against all tokens in the counterpart title so Title-Case vs lowercase never conflicts)
+  const specificA = Array.from(nounsA).filter((n) => !BOILERPLATE_PROPER_NOUNS.has(n));
+  const specificB = Array.from(nounsB).filter((n) => !BOILERPLATE_PROPER_NOUNS.has(n));
 
-  if (specificA.size > 0 && specificB.size > 0 && !setsOverlap(specificA, specificB)) {
-    return true;
+  if (specificA.length > 0 && specificB.length > 0) {
+    const unmatchedNounsA = specificA.some((n) => !tokenMatchesSet(n, tokensB));
+    const unmatchedNounsB = specificB.some((n) => !tokenMatchesSet(n, tokensA));
+    if (unmatchedNounsA && unmatchedNounsB) {
+      return true;
+    }
   }
 
   return false;
@@ -125,6 +137,7 @@ interface PreparedDoc {
   readonly simhash: bigint;
   readonly numbers: Set<string>;
   readonly nouns: Set<string>;
+  readonly titleTokens: Set<string>;
 }
 
 function prepareArticle(article: ClusterableArticle, numPermutations: number): PreparedDoc {
@@ -138,6 +151,7 @@ function prepareArticle(article: ClusterableArticle, numPermutations: number): P
     simhash: computeSimHash64(weights),
     numbers: extractNumericAnchors(article.title),
     nouns: extractProperNouns(article.title),
+    titleTokens: new Set(tokenizeText(article.title, { removeStopwords: true })),
   };
 }
 
@@ -176,7 +190,17 @@ export function evaluatePairDuplicate(
     };
   }
 
-  if (entityGuard && hasEntityConflict(docA.numbers, docB.numbers, docA.nouns, docB.nouns)) {
+  if (
+    entityGuard &&
+    hasEntityConflict(
+      docA.numbers,
+      docB.numbers,
+      docA.nouns,
+      docB.nouns,
+      docA.titleTokens,
+      docB.titleTokens,
+    )
+  ) {
     return {
       isDuplicate: false,
       reason: 'rejected_entity_conflict',

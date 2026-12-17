@@ -66,14 +66,51 @@ export function tokenizeText(text: string, options: TokenizeOptions = {}): strin
   return tokens;
 }
 
+const NON_ENTITY_PROPER_WORDS = new Set([
+  ...STOPWORDS,
+  'how',
+  'why',
+  'what',
+  'when',
+  'where',
+  'which',
+  'who',
+  'building',
+  'scaling',
+  'tuning',
+  'running',
+  'debugging',
+  'migrating',
+  'announcing',
+  'introducing',
+  'understanding',
+  'registrations',
+  'applications',
+  'apply',
+  'watch',
+  'best',
+  'zero',
+  'how',
+  'major',
+  'native',
+  'faster',
+]);
+
 /**
- * Extracts numeric identifiers (versions, years, counts) and capitalized proper-noun
- * anchors so near-duplicate checks do not falsely merge distinct entities sharing
- * boilerplate templates (e.g., "Google Summer 2027" vs "Microsoft Summer 2027").
+ * Extracts numeric identifiers (versions like v18 / v1.3, years, contest IDs)
+ * and capitalized proper-noun anchors so near-duplicate checks do not falsely
+ * merge distinct entities sharing boilerplate templates.
  */
 export function extractNumericAnchors(text: string): Set<string> {
-  const matches = text.match(/\b\d+(?:\.\d+)?\b/g);
-  return new Set(matches ?? []);
+  const matches = text.match(/(?:^|[^a-z0-9.])v?(\d+(?:\.\d+)*)(?=$|[^a-z0-9.])/gi);
+  const anchors = new Set<string>();
+  if (!matches) return anchors;
+
+  for (const raw of matches) {
+    const numOnly = raw.replace(/^[^0-9]*v?/i, '').replace(/(\.0)+$/, '');
+    if (numOnly) anchors.add(numOnly);
+  }
+  return anchors;
 }
 
 export function extractProperNouns(text: string): Set<string> {
@@ -83,9 +120,10 @@ export function extractProperNouns(text: string): Set<string> {
     const cleaned = raw.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '');
     if (cleaned.length < 2) continue;
     const isAllCaps = /^[A-Z]{2,}$/.test(cleaned);
-    const isTitleOrCamel = /^[A-Z][a-zA-Z0-9]+$/.test(cleaned);
-    if ((isAllCaps || isTitleOrCamel) && !STOPWORDS.has(cleaned.toLowerCase())) {
-      anchors.add(cleaned.toLowerCase());
+    const isTitleOrCamel = /^[A-Z][a-zA-Z0-9]*(?:\.[a-zA-Z0-9]+)*$/.test(cleaned);
+    const lower = cleaned.toLowerCase();
+    if ((isAllCaps || isTitleOrCamel) && !NON_ENTITY_PROPER_WORDS.has(lower)) {
+      anchors.add(lower);
     }
   }
   return anchors;
