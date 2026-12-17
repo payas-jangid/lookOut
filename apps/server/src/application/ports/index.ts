@@ -7,7 +7,9 @@ export type {
   FeedSourceRegistryPort,
 } from './feedPort.js';
 export type { LogContext, LoggerPort } from './loggerPort.js';
+export type { DurationStats, MetricsPort, MetricsSnapshot } from './metricsPort.js';
 export type { IngestionQueuePort, PollSourceJobPayload } from './queuePort.js';
+export type { RateLimitDecision, RateLimiterPort } from './rateLimiterPort.js';
 export type { ReadinessProbePort } from './readinessPort.js';
 export type { RealtimeEvent, RealtimeEventBusPort, RealtimeEventHandler } from './realtimePort.js';
 export type {
