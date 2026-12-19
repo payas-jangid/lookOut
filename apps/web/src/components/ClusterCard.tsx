@@ -1,4 +1,3 @@
-import { ExternalLink, Layers } from 'lucide-react';
 import type { ClusterDetail } from '../types';
 
 interface ClusterCardProps {
@@ -20,47 +19,48 @@ export function ClusterCard({ cluster, onInspect }: ClusterCardProps) {
   const uniqueSourceNames = Array.from(
     new Set(cluster.articles.map((a) => a.sourceName ?? 'Source')),
   );
+  const sourceLabel = uniqueSourceNames.join(', ');
+  const isMerged = cluster.articleCount > 1;
 
   return (
-    <article className="cluster-card">
-      <div className="cluster-header">
-        <a
-          className="cluster-title"
-          href={cluster.canonicalUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {cluster.canonicalTitle} <ExternalLink size={13} style={{ verticalAlign: 'middle' }} />
-        </a>
-        <button
-          type="button"
-          className="merge-btn"
-          onClick={() => onInspect(cluster)}
-          title="Inspect merged articles in this cluster"
-        >
-          <Layers size={12} style={{ verticalAlign: '-1px', marginRight: 4 }} />
-          {cluster.sourceCount} {cluster.sourceCount === 1 ? 'source' : 'sources'} ·{' '}
-          {cluster.articleCount} {cluster.articleCount === 1 ? 'post' : 'posts'}
-        </button>
-      </div>
+    <article className="story-row">
+      <a
+        className="story-title"
+        href={cluster.canonicalUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {cluster.canonicalTitle}
+      </a>
 
       {cluster.representativeSummary && (
-        <p className="cluster-summary">{cluster.representativeSummary}</p>
+        <p className="story-summary">{cluster.representativeSummary}</p>
       )}
 
-      <div className="cluster-meta">
-        <div className="source-tags">
-          {uniqueSourceNames.map((name) => (
-            <span key={name} className="mono-tag">
-              {name}
-            </span>
-          ))}
-        </div>
-        <div className="row" style={{ gap: '0.65rem' }}>
-          <span className="mono-tag">score {cluster.rankScore.toFixed(2)}</span>
-          <span className="mono-tag">{cluster.totalEngagement} pts</span>
+      <div className="story-meta">
+        <div className="meta-inline">
+          <span>{sourceLabel}</span>
+          <span className="meta-sep">·</span>
           <span>{formatRelativeTime(cluster.latestPublishedAt)}</span>
+          {cluster.totalEngagement > 0 && (
+            <>
+              <span className="meta-sep">·</span>
+              <span>{cluster.totalEngagement} pts</span>
+            </>
+          )}
         </div>
+
+        {isMerged && (
+          <button
+            type="button"
+            className="cluster-trigger"
+            onClick={() => onInspect(cluster)}
+            title="View merged posts in this cluster"
+          >
+            {cluster.articleCount} merged
+            {cluster.sourceCount > 1 ? ` · ${cluster.sourceCount} sources` : ''}
+          </button>
+        )}
       </div>
     </article>
   );

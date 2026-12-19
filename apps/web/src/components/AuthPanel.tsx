@@ -46,14 +46,14 @@ export function AuthPanel({ onAuthenticated }: AuthPanelProps) {
 
   return (
     <div className="auth-wrapper">
-      <div className="auth-card stack">
-        <div>
-          <div className="brand-mark" style={{ fontSize: '1.35rem', marginBottom: '0.25rem' }}>
+      <div className="auth-card">
+        <div className="stack" style={{ gap: '0.35rem' }}>
+          <div className="brand-mark" style={{ fontSize: '1.25rem' }}>
             <span className="brand-dot" />
             <span>lookOut</span>
           </div>
           <p style={{ margin: 0, color: 'var(--ink-muted)', fontSize: '0.9rem' }}>
-            Deduplicated feeds and instant keyword alerts across Reddit, Hacker News, and GitHub.
+            Quiet, deduplicated feeds and keyword alerts.
           </p>
         </div>
 
@@ -63,7 +63,7 @@ export function AuthPanel({ onAuthenticated }: AuthPanelProps) {
           disabled={loading}
           onClick={() => void handleGuest()}
         >
-          {loading ? 'Starting workspace...' : 'Try Instant Guest Workspace'}
+          {loading ? 'Starting workspace...' : 'Continue as Guest'}
         </button>
 
         <div
@@ -76,12 +76,12 @@ export function AuthPanel({ onAuthenticated }: AuthPanelProps) {
           }}
         >
           <span style={{ flex: 1, height: 1, background: 'var(--border)' }} />
-          <span>or sign in</span>
+          <span>or</span>
           <span style={{ flex: 1, height: 1, background: 'var(--border)' }} />
         </div>
 
         {error && (
-          <div className="error-banner" style={{ marginBottom: 0 }}>
+          <div className="error-banner" role="alert" style={{ marginBottom: 0 }}>
             <span>{error}</span>
           </div>
         )}
@@ -137,20 +137,20 @@ export function AuthPanel({ onAuthenticated }: AuthPanelProps) {
           </div>
 
           <button type="submit" className="btn" disabled={loading}>
-            {mode === 'login' ? 'Sign In' : 'Create Account'}
+            {mode === 'login' ? 'Sign in' : 'Create account'}
           </button>
         </form>
 
         <button
           type="button"
-          className="btn btn-sm"
-          style={{ border: 'none', background: 'transparent', color: 'var(--accent)' }}
+          className="btn btn-ghost btn-sm"
+          style={{ alignSelf: 'center', color: 'var(--ink-muted)' }}
           onClick={() => {
             setMode(mode === 'login' ? 'register' : 'login');
             setError(null);
           }}
         >
-          {mode === 'login' ? 'Need an account? Register' : 'Already have an account? Sign in'}
+          {mode === 'login' ? 'Create an account' : 'Already have an account? Sign in'}
         </button>
       </div>
     </div>
