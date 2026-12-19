@@ -1,4 +1,5 @@
-import { Check, CheckCheck, ExternalLink, X } from 'lucide-react';
+import { useEffect } from 'react';
+import { X } from 'lucide-react';
 import type { AlertHitRecord } from '../types';
 import { formatRelativeTime } from './ClusterCard';
 
@@ -17,6 +18,15 @@ export function AlertsDrawer({
   onMarkRead,
   onMarkAllRead,
 }: AlertsDrawerProps) {
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const unreadCount = alerts.filter((a) => !a.isRead).length;
@@ -26,50 +36,47 @@ export function AlertsDrawer({
       className="drawer-backdrop"
       role="dialog"
       aria-modal="true"
+      aria-label="Keyword alerts"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div className="drawer-panel">
-        <div className="row" style={{ justifyContent: 'space-between' }}>
+        <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Live Keyword Alerts</h2>
-            <span style={{ fontSize: '0.8rem', color: 'var(--ink-subtle)' }}>
-              {unreadCount} unread · 1 alert per rule per cluster
+            <h2 style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>Alerts</h2>
+            <span className="tabular" style={{ fontSize: '0.78rem', color: 'var(--ink-subtle)' }}>
+              {unreadCount} unread
             </span>
           </div>
-          <div className="row">
+          <div className="row" style={{ gap: '0.25rem' }}>
             {unreadCount > 0 && (
-              <button type="button" className="btn btn-sm" onClick={onMarkAllRead}>
-                <CheckCheck size={14} /> Mark all
+              <button type="button" className="btn btn-ghost btn-sm" onClick={onMarkAllRead}>
+                Mark all read
               </button>
             )}
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={onClose}
-              aria-label="Close drawer"
-            >
+            <button type="button" className="btn-icon" onClick={onClose} aria-label="Close drawer">
               <X size={16} />
             </button>
           </div>
         </div>
 
         {alerts.length === 0 ? (
-          <div className="empty-state" style={{ padding: '1.75rem 1rem' }}>
-            No alert hits yet. Poll your sources or match a keyword rule to see live alerts here.
+          <div className="empty-state" style={{ padding: '3rem 1rem', fontSize: '0.88rem' }}>
+            No keyword alerts yet.
           </div>
         ) : (
-          <div className="stack">
+          <div className="list-section">
             {alerts.map((alert) => (
               <div key={alert.id} className={`alert-item ${alert.isRead ? '' : 'unread'}`}>
                 <div className="row" style={{ justifyContent: 'space-between' }}>
-                  <span
-                    style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--accent-ink)' }}
-                  >
-                    {alert.ruleName ?? 'Matched Rule'}
+                  <span style={{ fontSize: '0.76rem', color: 'var(--ink-muted)', fontWeight: 500 }}>
+                    {alert.ruleName ?? 'Keyword rule'}
                   </span>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--ink-subtle)' }}>
+                  <span
+                    className="tabular"
+                    style={{ fontSize: '0.74rem', color: 'var(--ink-subtle)' }}
+                  >
                     {formatRelativeTime(alert.createdAt)}
                   </span>
                 </div>
@@ -79,36 +86,29 @@ export function AlertsDrawer({
                     href={alert.clusterUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ fontWeight: 600, fontSize: '0.9rem', textDecoration: 'none' }}
+                    className="story-title"
+                    style={{ fontSize: '0.9rem' }}
                   >
-                    {alert.clusterTitle ?? 'View cluster'}{' '}
-                    <ExternalLink size={12} style={{ verticalAlign: 'middle' }} />
+                    {alert.clusterTitle ?? 'View story'}
                   </a>
                 ) : (
-                  <span style={{ fontWeight: 600, fontSize: '0.9rem' }}>
-                    {alert.clusterTitle ?? 'Matched story cluster'}
+                  <span style={{ fontWeight: 500, fontSize: '0.9rem' }}>
+                    {alert.clusterTitle ?? 'Matched story'}
                   </span>
                 )}
 
                 <div
                   className="row"
-                  style={{ justifyContent: 'space-between', marginTop: '0.2rem' }}
+                  style={{ justifyContent: 'space-between', marginTop: '0.15rem' }}
                 >
-                  <div className="row" style={{ gap: '0.3rem' }}>
-                    {alert.matchedTerms.map((term) => (
-                      <span key={term} className="term-chip">
-                        {term}
-                      </span>
-                    ))}
-                  </div>
-
+                  <span className="term-text">{alert.matchedTerms.join(' · ')}</span>
                   {!alert.isRead && (
                     <button
                       type="button"
-                      className="btn btn-sm"
+                      className="cluster-trigger"
                       onClick={() => onMarkRead(alert.id)}
                     >
-                      <Check size={12} /> Read
+                      Mark read
                     </button>
                   )}
                 </div>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, LogOut, RefreshCw, Sparkles, Wifi, WifiOff } from 'lucide-react';
+import { LogOut, RefreshCw } from 'lucide-react';
 import { api, ApiError, buildWebSocketUrl } from './api/client';
 import { loadStarterWorkspace } from './api/starterPreset';
 import { AlertsDrawer } from './components/AlertsDrawer';
@@ -196,7 +196,7 @@ export function App() {
       await loadWorkspaceData(token);
       await refreshFeedOnly(token, activeWatchlistId, searchQuery, sortBy);
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.message : 'Could not load starter preset');
+      setErrorMsg(err instanceof ApiError ? err.message : 'Could not load starter feeds');
     } finally {
       setBusyAction(null);
     }
@@ -211,7 +211,7 @@ export function App() {
       await loadWorkspaceData(token);
       await refreshFeedOnly(token, activeWatchlistId, searchQuery, sortBy);
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.message : 'Polling failed');
+      setErrorMsg(err instanceof ApiError ? err.message : 'Refresh failed');
     } finally {
       setBusyAction(null);
     }
@@ -231,7 +231,7 @@ export function App() {
   if (booting) {
     return (
       <div className="auth-wrapper">
-        <div className="mono-tag">Connecting to lookOut...</div>
+        <span className="loading-label">Loading lookOut...</span>
       </div>
     );
   }
@@ -250,48 +250,54 @@ export function App() {
               <span>lookOut</span>
             </div>
 
-            <nav className="nav-pills" aria-label="Primary navigation">
+            <nav className="nav-links" aria-label="Primary navigation">
               <button
                 type="button"
-                className={`nav-pill ${view === 'feed' ? 'active' : ''}`}
+                className={`nav-link ${view === 'feed' ? 'active' : ''}`}
                 onClick={() => setView('feed')}
               >
                 Feed
               </button>
               <button
                 type="button"
-                className={`nav-pill ${view === 'manage' ? 'active' : ''}`}
+                className={`nav-link ${view === 'manage' ? 'active' : ''}`}
                 onClick={() => setView('manage')}
               >
-                Sources & Rules
+                Sources
               </button>
             </nav>
           </div>
 
           <div className="topbar-actions">
             <span
-              className={`status-pill ${wsConnected ? 'live' : 'offline'}`}
-              title="WebSocket real-time alert stream"
+              className="conn-indicator"
+              title={
+                wsConnected
+                  ? 'Live keyword alert stream connected'
+                  : 'Reconnecting to live alert stream'
+              }
             >
-              {wsConnected ? <Wifi size={12} /> : <WifiOff size={12} />}
-              {wsConnected ? 'WS Live' : 'Reconnecting'}
+              <span className={`conn-dot ${wsConnected ? 'live' : ''}`} />
+              <span className="conn-label">{wsConnected ? 'Live' : 'Offline'}</span>
             </span>
 
             <button
               type="button"
-              className="btn btn-sm"
+              className="btn btn-ghost btn-sm"
               onClick={() => setAlertsOpen(true)}
-              aria-label="Open keyword alerts drawer"
             >
-              <Bell size={14} />
               Alerts
-              {unreadAlertsCount > 0 && <span className="badge-count">{unreadAlertsCount}</span>}
+              {unreadAlertsCount > 0 && <span className="alert-count">{unreadAlertsCount}</span>}
             </button>
 
-            <span className="mono-tag">{user.username}</span>
-
-            <button type="button" className="btn btn-sm" onClick={handleLogout} title="Sign out">
-              <LogOut size={14} />
+            <button
+              type="button"
+              className="btn-icon"
+              onClick={handleLogout}
+              title={`Sign out (${user.username})`}
+              aria-label="Sign out"
+            >
+              <LogOut size={15} />
             </button>
           </div>
         </div>
@@ -301,7 +307,11 @@ export function App() {
         {errorMsg && (
           <div className="error-banner" role="alert">
             <span>{errorMsg}</span>
-            <button type="button" className="btn btn-sm" onClick={() => setErrorMsg(null)}>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => setErrorMsg(null)}
+            >
               Dismiss
             </button>
           </div>
@@ -309,16 +319,16 @@ export function App() {
 
         {view === 'feed' ? (
           <>
-            <div className="toolbar">
-              <div className="watchlist-tabs" role="tablist" aria-label="Watchlists">
+            <div className="tabs-bar">
+              <div className="tabs-list" role="tablist" aria-label="Watchlists">
                 <button
                   type="button"
                   role="tab"
                   aria-selected={activeWatchlistId === ''}
-                  className={`tab-chip ${activeWatchlistId === '' ? 'active' : ''}`}
+                  className={`tab-btn ${activeWatchlistId === '' ? 'active' : ''}`}
                   onClick={() => setActiveWatchlistId('')}
                 >
-                  All Stories
+                  All
                 </button>
                 {watchlists.map((wl) => (
                   <button
@@ -326,21 +336,24 @@ export function App() {
                     type="button"
                     role="tab"
                     aria-selected={activeWatchlistId === wl.id}
-                    className={`tab-chip ${activeWatchlistId === wl.id ? 'active' : ''}`}
+                    className={`tab-btn ${activeWatchlistId === wl.id ? 'active' : ''}`}
                     onClick={() => setActiveWatchlistId(wl.id)}
                   >
                     {wl.name}
                   </button>
                 ))}
               </div>
+              <span className="count-label">{totalClusters} stories</span>
+            </div>
 
-              <div className="search-controls">
-                <span className="mono-tag">{totalClusters} stories</span>
+            {sources.length > 0 && (
+              <div className="controls-row">
                 <input
-                  className="input"
+                  className="input search-input"
                   name="cluster-search"
+                  aria-label="Search stories"
                   type="search"
-                  placeholder="Search clusters..."
+                  placeholder="Search stories..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -351,56 +364,52 @@ export function App() {
                   onChange={(e) => setSortBy(e.target.value as 'rank' | 'recent')}
                   aria-label="Sort order"
                 >
-                  <option value="rank">Top Velocity</option>
-                  <option value="recent">Most Recent</option>
+                  <option value="rank">Top</option>
+                  <option value="recent">Recent</option>
                 </select>
-                {sources.length > 0 && (
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    disabled={busyAction !== null}
-                    onClick={() => void handlePollAll()}
-                  >
-                    <RefreshCw size={14} />
-                    {busyAction === 'poll' ? 'Polling...' : 'Poll Sources'}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  disabled={busyAction !== null}
+                  onClick={() => void handlePollAll()}
+                  title="Refresh all active feeds"
+                >
+                  <RefreshCw size={13} />
+                  {busyAction === 'poll' ? 'Refreshing...' : 'Refresh'}
+                </button>
               </div>
-            </div>
+            )}
 
             {clusters.length === 0 ? (
               <div className="empty-state stack" style={{ alignItems: 'center' }}>
-                <div>
-                  <h2 style={{ margin: 0, fontSize: '1.1rem', color: 'var(--ink)' }}>
-                    {sources.length === 0
-                      ? 'Your feed radar is empty'
-                      : 'No matching story clusters yet'}
+                <div className="stack" style={{ gap: '0.35rem', maxWidth: 420 }}>
+                  <h2
+                    style={{ margin: 0, fontSize: '1.05rem', fontWeight: 600, color: 'var(--ink)' }}
+                  >
+                    {sources.length === 0 ? 'No feeds yet' : 'No matching stories'}
                   </h2>
-                  <p style={{ margin: '0.35rem 0 0', fontSize: '0.9rem' }}>
+                  <p style={{ margin: 0, fontSize: '0.88rem' }}>
                     {sources.length === 0
-                      ? 'Load a sample Internships + Backend setup across Reddit RSS, Hacker News, and GitHub Atom—or add your own feeds.'
-                      : 'Poll your sources or adjust your search query.'}
+                      ? 'Load starter feeds across Lobsters, Hacker News, and GitHub, or add your own.'
+                      : 'Try clearing your search or refreshing your feeds.'}
                   </p>
                 </div>
-                <div className="row">
+                <div className="row" style={{ marginTop: '0.25rem' }}>
                   <button
                     type="button"
                     className="btn btn-primary"
                     disabled={busyAction !== null}
                     onClick={() => void handleLoadStarter()}
                   >
-                    <Sparkles size={15} />
-                    {busyAction === 'starter'
-                      ? 'Seeding & polling...'
-                      : 'Load Starter Watchlists & Poll'}
+                    {busyAction === 'starter' ? 'Loading feeds...' : 'Load starter feeds'}
                   </button>
-                  <button type="button" className="btn" onClick={() => setView('manage')}>
-                    Configure Sources Manually
+                  <button type="button" className="btn btn-ghost" onClick={() => setView('manage')}>
+                    Add manually
                   </button>
                 </div>
               </div>
             ) : (
-              <div className="cluster-list">
+              <div className="story-list">
                 {clusters.map((cluster) => (
                   <ClusterCard
                     key={cluster.id}
@@ -414,6 +423,7 @@ export function App() {
         ) : (
           <ManagePanel
             token={token}
+            username={user.username}
             sources={sources}
             watchlists={watchlists}
             onChanged={handleManageChanged}
