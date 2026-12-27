@@ -95,7 +95,11 @@ export const api = {
     body: { name: string; kind: SourceKind; url: string; pollIntervalSec?: number },
   ) => request<{ source: SourceRecord }>('/api/v1/sources', { method: 'POST', token, body }),
 
-  updateSource: (token: string, id: string, body: { isActive?: boolean }) =>
+  updateSource: (
+    token: string,
+    id: string,
+    body: { name?: string; isActive?: boolean; pollIntervalSec?: number },
+  ) =>
     request<{ source: SourceRecord }>(`/api/v1/sources/${id}`, {
       method: 'PATCH',
       token,
@@ -107,7 +111,18 @@ export const api = {
 
   pollSource: (token: string, id: string) =>
     request<{
-      outcome: { fetchedCount: number; ingestResult: { alertHitsCreated: number } | null };
+      outcome: {
+        sourceId: string;
+        notModified: boolean;
+        fetchedCount: number;
+        ingestResult: {
+          ingestedCount: number;
+          skippedDuplicateUrlCount: number;
+          createdClusterCount: number;
+          mergedClusterCount: number;
+          alertHitsCreated: number;
+        } | null;
+      };
     }>(`/api/v1/sources/${id}/poll`, { method: 'POST', token }),
 
   listWatchlists: (token: string) =>
@@ -118,6 +133,24 @@ export const api = {
     body: { name: string; description?: string; sourceIds?: string[] },
   ) =>
     request<{ watchlist: WatchlistRecord }>('/api/v1/watchlists', { method: 'POST', token, body }),
+
+  updateWatchlist: (
+    token: string,
+    id: string,
+    body: { name?: string; description?: string | null },
+  ) =>
+    request<{ watchlist: WatchlistRecord }>(`/api/v1/watchlists/${id}`, {
+      method: 'PATCH',
+      token,
+      body,
+    }),
+
+  setWatchlistSources: (token: string, id: string, sourceIds: readonly string[]) =>
+    request<{ watchlist: WatchlistRecord }>(`/api/v1/watchlists/${id}/sources`, {
+      method: 'PUT',
+      token,
+      body: { sourceIds },
+    }),
 
   deleteWatchlist: (token: string, id: string) =>
     request<void>(`/api/v1/watchlists/${id}`, { method: 'DELETE', token }),
@@ -142,6 +175,24 @@ export const api = {
       body,
     }),
 
+  updateRule: (
+    token: string,
+    ruleId: string,
+    body: {
+      name?: string;
+      includeTerms?: string[];
+      excludeTerms?: string[];
+      matchMode?: MatchMode;
+      wholeWord?: boolean;
+      isActive?: boolean;
+    },
+  ) =>
+    request<{ rule: AlertRuleRecord }>(`/api/v1/rules/${ruleId}`, {
+      method: 'PATCH',
+      token,
+      body,
+    }),
+
   deleteRule: (token: string, ruleId: string) =>
     request<void>(`/api/v1/rules/${ruleId}`, { method: 'DELETE', token }),
 
@@ -154,13 +205,20 @@ export const api = {
 
   getFeed: (
     token: string,
-    params: { watchlistId?: string; q?: string; sort?: 'rank' | 'recent'; limit?: number },
+    params: {
+      watchlistId?: string;
+      q?: string;
+      sort?: 'rank' | 'recent';
+      limit?: number;
+      offset?: number;
+    },
   ) => {
     const qs = new URLSearchParams();
     if (params.watchlistId) qs.set('watchlistId', params.watchlistId);
     if (params.q) qs.set('q', params.q);
     if (params.sort) qs.set('sort', params.sort);
-    qs.set('limit', String(params.limit ?? 30));
+    qs.set('limit', String(params.limit ?? 20));
+    if (params.offset && params.offset > 0) qs.set('offset', String(params.offset));
     return request<{ items: ClusterDetail[]; total: number }>(`/api/v1/feed?${qs.toString()}`, {
       token,
     });
