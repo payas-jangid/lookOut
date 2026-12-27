@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, LogOut, Newspaper, RefreshCw, SlidersHorizontal } from 'lucide-react';
 import { api, ApiError, buildWebSocketUrl } from './api/client';
 import { loadStarterWorkspace } from './api/starterPreset';
+import { formatPollSummary } from './utils/formatters';
 import { AlertsDrawer } from './components/AlertsDrawer';
 import { AuthPanel } from './components/AuthPanel';
 import { ClusterCard } from './components/ClusterCard';
@@ -18,6 +19,15 @@ import type {
 } from './types';
 
 const TOKEN_STORAGE_KEY = 'lookout_access_token';
+const FEED_PAGE_SIZE = 20;
+
+function readInitialWatchlistId(): string {
+  try {
+    return new URLSearchParams(window.location.search).get('watchlist') ?? '';
+  } catch {
+    return '';
+  }
+}
 
 export function App() {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_STORAGE_KEY));
@@ -27,12 +37,13 @@ export function App() {
   const [view, setView] = useState<'feed' | 'manage'>('feed');
   const [sources, setSources] = useState<SourceRecord[]>([]);
   const [watchlists, setWatchlists] = useState<WatchlistRecord[]>([]);
-  const [activeWatchlistId, setActiveWatchlistId] = useState<string>('');
+  const [activeWatchlistId, setActiveWatchlistId] = useState<string>(readInitialWatchlistId);
   const [sortBy, setSortBy] = useState<'rank' | 'recent'>('rank');
   const [searchQuery, setSearchQuery] = useState('');
 
   const [clusters, setClusters] = useState<ClusterDetail[]>([]);
   const [totalClusters, setTotalClusters] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [selectedCluster, setSelectedCluster] = useState<ClusterDetail | null>(null);
 
   const [alerts, setAlerts] = useState<AlertHitRecord[]>([]);
@@ -41,6 +52,7 @@ export function App() {
 
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
 
   // Lock background scroll while a drawer or bottom-sheet modal is open
   useEffect(() => {
@@ -53,12 +65,33 @@ export function App() {
     };
   }, [alertsOpen, selectedCluster]);
 
+  // Auto-dismiss quiet status notices after 4.5s
+  useEffect(() => {
+    if (!noticeMsg) return;
+    const timer = setTimeout(() => setNoticeMsg(null), 4500);
+    return () => clearTimeout(timer);
+  }, [noticeMsg]);
+
+  // Keep active watchlist synced in URL query string for bookmarking/refresh
+  useEffect(() => {
+    if (!user) return;
+    const url = new URL(window.location.href);
+    if (activeWatchlistId) {
+      url.searchParams.set('watchlist', activeWatchlistId);
+    } else {
+      url.searchParams.delete('watchlist');
+    }
+    window.history.replaceState(null, '', url.toString());
+  }, [activeWatchlistId, user]);
+
   const refreshFeedOnly = useCallback(
     async (authToken: string, wlId: string, q: string, sort: 'rank' | 'recent') => {
       const feed = await api.getFeed(authToken, {
         watchlistId: wlId || undefined,
         q: q.trim() || undefined,
         sort,
+        limit: FEED_PAGE_SIZE,
+        offset: 0,
       });
       setClusters(feed.items);
       setTotalClusters(feed.total);
@@ -75,6 +108,7 @@ export function App() {
     setSources(srcRes.items);
     setWatchlists(wlRes.items);
     setAlerts(alertRes.items);
+    setActiveWatchlistId((prev) => (prev && !wlRes.items.some((w) => w.id === prev) ? '' : prev));
   }, []);
 
   useEffect(() => {
@@ -222,10 +256,56 @@ export function App() {
 
   const handlePollAll = async () => {
     if (!token || sources.length === 0) return;
+    const activeSources = sources.filter((s) => s.isActive);
+    if (activeSources.length === 0) {
+      setNoticeMsg('All feeds are paused — resume one in Sources.');
+      return;
+    }
+
     setBusyAction('poll');
     setErrorMsg(null);
+    setNoticeMsg(null);
     try {
-      await Promise.all(sources.filter((s) => s.isActive).map((s) => api.pollSource(token, s.id)));
+      const settled = await Promise.allSettled(
+        activeSources.map((s) => api.pollSource(token, s.id)),
+      );
+      let totalNew = 0;
+      let totalMerged = 0;
+      let totalAlerts = 0;
+      const failedNames: string[] = [];
+
+      settled.forEach((res, idx) => {
+        if (res.status === 'fulfilled') {
+          const ingest = res.value.outcome.ingestResult;
+          if (!res.value.outcome.notModified && ingest) {
+            totalNew += ingest.ingestedCount;
+            totalMerged += ingest.mergedClusterCount;
+            totalAlerts += ingest.alertHitsCreated;
+          }
+        } else {
+          failedNames.push(activeSources[idx]?.name ?? 'feed');
+        }
+      });
+
+      const summary = formatPollSummary({
+        notModified: totalNew === 0 && totalAlerts === 0 && failedNames.length === 0,
+        fetchedCount: totalNew,
+        ingestResult: {
+          ingestedCount: totalNew,
+          skippedDuplicateUrlCount: 0,
+          createdClusterCount: 0,
+          mergedClusterCount: totalMerged,
+          alertHitsCreated: totalAlerts,
+        },
+      });
+
+      if (failedNames.length > 0) {
+        const failedText = `${failedNames.length} failed (${failedNames.join(', ')})`;
+        setNoticeMsg(totalNew > 0 || totalAlerts > 0 ? `${summary} · ${failedText}` : failedText);
+      } else {
+        setNoticeMsg(summary === 'up to date' ? 'All feeds up to date.' : `Refreshed: ${summary}`);
+      }
+
       await loadWorkspaceData(token);
       await refreshFeedOnly(token, activeWatchlistId, searchQuery, sortBy);
     } catch (err) {
@@ -235,7 +315,36 @@ export function App() {
     }
   };
 
+  const handleLoadMore = async () => {
+    if (!token || loadingMore || clusters.length >= totalClusters) return;
+    setLoadingMore(true);
+    setErrorMsg(null);
+    try {
+      const page = await api.getFeed(token, {
+        watchlistId: activeWatchlistId || undefined,
+        q: searchQuery.trim() || undefined,
+        sort: sortBy,
+        limit: FEED_PAGE_SIZE,
+        offset: clusters.length,
+      });
+      setClusters((prev) => {
+        const seen = new Set(prev.map((c) => c.id));
+        const next = page.items.filter((c) => !seen.has(c.id));
+        return [...prev, ...next];
+      });
+      setTotalClusters(page.total);
+    } catch (err) {
+      setErrorMsg(err instanceof ApiError ? err.message : 'Could not load more stories');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
   const handleError = useCallback((msg: string) => setErrorMsg(msg), []);
+  const handleNotice = useCallback((msg: string) => {
+    setErrorMsg(null);
+    setNoticeMsg(msg);
+  }, []);
 
   const handleManageChanged = useCallback(async () => {
     if (!token) return;
@@ -329,6 +438,19 @@ export function App() {
               type="button"
               className="btn btn-ghost btn-sm"
               onClick={() => setErrorMsg(null)}
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {noticeMsg && !errorMsg && (
+          <div className="notice-banner" role="status" aria-live="polite">
+            <span>{noticeMsg}</span>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => setNoticeMsg(null)}
             >
               Dismiss
             </button>
@@ -433,15 +555,31 @@ export function App() {
                 </div>
               </div>
             ) : (
-              <div className="story-list">
-                {clusters.map((cluster) => (
-                  <ClusterCard
-                    key={cluster.id}
-                    cluster={cluster}
-                    onInspect={(c) => setSelectedCluster(c)}
-                  />
-                ))}
-              </div>
+              <>
+                <div className="story-list">
+                  {clusters.map((cluster) => (
+                    <ClusterCard
+                      key={cluster.id}
+                      cluster={cluster}
+                      onInspect={(c) => setSelectedCluster(c)}
+                    />
+                  ))}
+                </div>
+                {clusters.length < totalClusters && (
+                  <div className="load-more-wrap">
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={loadingMore}
+                      onClick={() => void handleLoadMore()}
+                    >
+                      {loadingMore
+                        ? 'Loading...'
+                        : `Load more (${totalClusters - clusters.length} remaining)`}
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </>
         ) : (
@@ -452,6 +590,7 @@ export function App() {
             watchlists={watchlists}
             onChanged={handleManageChanged}
             onError={handleError}
+            onNotice={handleNotice}
           />
         )}
       </main>
