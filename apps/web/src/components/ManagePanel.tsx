@@ -1,15 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { RefreshCw, Trash2 } from 'lucide-react';
-import { api, ApiError } from '../api/client';
-import type {
-  AlertRuleRecord,
-  MatchMode,
-  MetricsSnapshot,
-  RulePreviewResult,
-  SourceKind,
-  SourceRecord,
-  WatchlistRecord,
-} from '../types';
+import { useCallback, useEffect, useState } from 'react';
+import { api } from '../api/client';
+import type { MetricsSnapshot, SourceRecord, WatchlistRecord } from '../types';
+import { FeedsSection } from './FeedsSection';
+import { RulesSection } from './RulesSection';
 
 interface ManagePanelProps {
   token: string;
@@ -18,6 +11,7 @@ interface ManagePanelProps {
   watchlists: readonly WatchlistRecord[];
   onChanged: () => Promise<void>;
   onError: (msg: string) => void;
+  onNotice: (msg: string) => void;
 }
 
 type ManageTab = 'feeds' | 'rules' | 'metrics';
@@ -29,48 +23,13 @@ export function ManagePanel({
   watchlists,
   onChanged,
   onError,
+  onNotice,
 }: ManagePanelProps) {
   const [tab, setTab] = useState<ManageTab>('feeds');
-
-  const [sourceName, setSourceName] = useState('');
-  const [sourceKind, setSourceKind] = useState<SourceKind>('RSS');
-  const [sourceUrl, setSourceUrl] = useState('');
-  const [pollingId, setPollingId] = useState<string | null>(null);
-
-  const [wlName, setWlName] = useState('');
-  const [selectedWlId, setSelectedWlId] = useState<string>('');
-  const [rules, setRules] = useState<AlertRuleRecord[]>([]);
-
-  const [ruleName, setRuleName] = useState('');
-  const [includeCsv, setIncludeCsv] = useState('');
-  const [excludeCsv, setExcludeCsv] = useState('');
-  const [matchMode, setMatchMode] = useState<MatchMode>('ANY');
-  const [wholeWord, setWholeWord] = useState(true);
-
-  const [sampleText, setSampleText] = useState(
-    'Atlassian off-campus OA invites out for 2027 SWE Intern',
-  );
-  const [previewResult, setPreviewResult] = useState<RulePreviewResult | null>(null);
+  const [rulesCount, setRulesCount] = useState(0);
   const [metrics, setMetrics] = useState<MetricsSnapshot | null>(null);
 
-  useEffect(() => {
-    if (!selectedWlId && watchlists.length > 0) {
-      setSelectedWlId(watchlists[0]!.id);
-    } else if (selectedWlId && !watchlists.some((w) => w.id === selectedWlId)) {
-      setSelectedWlId(watchlists[0]?.id ?? '');
-    }
-  }, [watchlists, selectedWlId]);
-
-  useEffect(() => {
-    if (!selectedWlId) {
-      setRules([]);
-      return;
-    }
-    void api
-      .listRules(token, selectedWlId)
-      .then((res) => setRules(res.items))
-      .catch((err) => onError(err instanceof ApiError ? err.message : 'Failed to load rules'));
-  }, [token, selectedWlId, onError]);
+  const handleRulesCountChange = useCallback((count: number) => setRulesCount(count), []);
 
   useEffect(() => {
     if (tab !== 'metrics') return;
@@ -78,95 +37,7 @@ export function ManagePanel({
       .getMetrics()
       .then(setMetrics)
       .catch(() => {});
-  }, [tab, sources.length, rules.length]);
-
-  const handleCreateSource = async (e: FormEvent) => {
-    e.preventDefault();
-    try {
-      await api.createSource(token, {
-        name: sourceName,
-        kind: sourceKind,
-        url: sourceUrl,
-      });
-      setSourceName('');
-      setSourceUrl('');
-      await onChanged();
-    } catch (err) {
-      onError(err instanceof ApiError ? err.message : 'Could not add source');
-    }
-  };
-
-  const handlePollSource = async (id: string) => {
-    setPollingId(id);
-    try {
-      await api.pollSource(token, id);
-      await onChanged();
-    } catch (err) {
-      onError(err instanceof ApiError ? err.message : 'Source poll failed');
-    } finally {
-      setPollingId(null);
-    }
-  };
-
-  const handleCreateWatchlist = async (e: FormEvent) => {
-    e.preventDefault();
-    try {
-      const res = await api.createWatchlist(token, {
-        name: wlName,
-        sourceIds: sources.map((s) => s.id),
-      });
-      setWlName('');
-      setSelectedWlId(res.watchlist.id);
-      await onChanged();
-    } catch (err) {
-      onError(err instanceof ApiError ? err.message : 'Could not create watchlist');
-    }
-  };
-
-  const handleCreateRule = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!selectedWlId) return;
-    const includeTerms = includeCsv
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const excludeTerms = excludeCsv
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-
-    if (includeTerms.length === 0) {
-      onError('Add at least one include keyword');
-      return;
-    }
-
-    try {
-      await api.createRule(token, selectedWlId, {
-        name: ruleName,
-        includeTerms,
-        excludeTerms,
-        matchMode,
-        wholeWord,
-      });
-      setRuleName('');
-      setIncludeCsv('');
-      setExcludeCsv('');
-      const refreshed = await api.listRules(token, selectedWlId);
-      setRules(refreshed.items);
-    } catch (err) {
-      onError(err instanceof ApiError ? err.message : 'Could not create rule');
-    }
-  };
-
-  const handlePreview = async (e: FormEvent) => {
-    e.preventDefault();
-    try {
-      const res = await api.previewRules(token, [sampleText]);
-      setPreviewResult(res.results[0] ?? null);
-    } catch (err) {
-      onError(err instanceof ApiError ? err.message : 'Rule test failed');
-    }
-  };
+  }, [tab, sources.length, rulesCount]);
 
   const histogramEntries = metrics
     ? Object.entries(metrics.histograms)
@@ -212,293 +83,25 @@ export function ManagePanel({
       </div>
 
       {tab === 'feeds' && (
-        <div>
-          <form className="form-card stack" onSubmit={(e) => void handleCreateSource(e)}>
-            <div className="form-row">
-              <input
-                name="sourceName"
-                aria-label="Feed name"
-                className="input form-grow"
-                placeholder="Name (e.g. Lobsters)"
-                required
-                value={sourceName}
-                onChange={(e) => setSourceName(e.target.value)}
-              />
-              <select
-                name="sourceKind"
-                aria-label="Feed type"
-                className="select"
-                value={sourceKind}
-                onChange={(e) => setSourceKind(e.target.value as SourceKind)}
-              >
-                <option value="RSS">RSS / Atom</option>
-                <option value="HACKER_NEWS">Hacker News</option>
-                <option value="GITHUB_ATOM">GitHub Atom</option>
-                <option value="REDDIT_RSS">Reddit RSS</option>
-                <option value="MOCK">Mock Fixture</option>
-              </select>
-            </div>
-            <div className="form-row">
-              <input
-                name="sourceUrl"
-                aria-label="Feed URL"
-                className="input form-grow"
-                type="url"
-                required
-                placeholder="https://lobste.rs/rss"
-                value={sourceUrl}
-                onChange={(e) => setSourceUrl(e.target.value)}
-              />
-              <button type="submit" className="btn btn-primary btn-sm">
-                Add feed
-              </button>
-            </div>
-          </form>
-
-          {sources.length === 0 ? (
-            <div className="empty-state" style={{ padding: '2.5rem 1rem', fontSize: '0.88rem' }}>
-              No feeds added yet.
-            </div>
-          ) : (
-            <div className="list-section">
-              {sources.map((src) => (
-                <div key={src.id} className="list-row">
-                  <div className="list-row-content">
-                    <div className="list-row-title">{src.name}</div>
-                    <div className="list-row-sub">{src.canonicalUrl}</div>
-                  </div>
-                  <div className="list-row-actions">
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      disabled={pollingId === src.id}
-                      onClick={() => void handlePollSource(src.id)}
-                      title="Poll feed now"
-                    >
-                      <RefreshCw size={13} />
-                      {pollingId === src.id ? 'Polling...' : 'Poll'}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-icon"
-                      onClick={() =>
-                        void api
-                          .deleteSource(token, src.id)
-                          .then(onChanged)
-                          .catch((err) =>
-                            onError(err instanceof ApiError ? err.message : 'Delete failed'),
-                          )
-                      }
-                      aria-label={`Delete ${src.name}`}
-                      title="Delete feed"
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <FeedsSection
+          token={token}
+          sources={sources}
+          onChanged={onChanged}
+          onError={onError}
+          onNotice={onNotice}
+        />
       )}
 
       {tab === 'rules' && (
-        <div>
-          <form
-            className="form-row"
-            style={{ marginBottom: '1rem' }}
-            onSubmit={(e) => void handleCreateWatchlist(e)}
-          >
-            <input
-              name="watchlistName"
-              aria-label="New watchlist name"
-              className="input form-grow"
-              placeholder="New watchlist name"
-              required
-              value={wlName}
-              onChange={(e) => setWlName(e.target.value)}
-            />
-            <button type="submit" className="btn btn-sm">
-              Add watchlist
-            </button>
-          </form>
-
-          {watchlists.length > 0 && (
-            <div className="watchlist-picker">
-              <select
-                name="selectedWatchlist"
-                aria-label="Select watchlist"
-                className="select form-grow"
-                value={selectedWlId}
-                onChange={(e) => setSelectedWlId(e.target.value)}
-              >
-                {watchlists.map((wl) => (
-                  <option key={wl.id} value={wl.id}>
-                    {wl.name}
-                  </option>
-                ))}
-              </select>
-              {selectedWlId && (
-                <button
-                  type="button"
-                  className="btn-icon"
-                  onClick={() =>
-                    void api
-                      .deleteWatchlist(token, selectedWlId)
-                      .then(onChanged)
-                      .catch((err) =>
-                        onError(err instanceof ApiError ? err.message : 'Delete failed'),
-                      )
-                  }
-                  aria-label="Delete selected watchlist"
-                  title="Delete watchlist"
-                >
-                  <Trash2 size={15} />
-                </button>
-              )}
-            </div>
-          )}
-
-          {selectedWlId ? (
-            <>
-              <form className="form-card stack" onSubmit={(e) => void handleCreateRule(e)}>
-                <input
-                  name="ruleName"
-                  aria-label="Rule name"
-                  className="input"
-                  placeholder="Rule name (e.g. Summer 2027 SWE)"
-                  required
-                  value={ruleName}
-                  onChange={(e) => setRuleName(e.target.value)}
-                />
-                <input
-                  name="includeTerms"
-                  aria-label="Include keywords"
-                  className="input"
-                  placeholder="Include: intern, oa, off-campus"
-                  required
-                  value={includeCsv}
-                  onChange={(e) => setIncludeCsv(e.target.value)}
-                />
-                <input
-                  name="excludeTerms"
-                  aria-label="Exclude keywords"
-                  className="input"
-                  placeholder="Exclude (optional): unpaid, us only"
-                  value={excludeCsv}
-                  onChange={(e) => setExcludeCsv(e.target.value)}
-                />
-                <div className="rule-actions">
-                  <div className="rule-options">
-                    <select
-                      name="matchMode"
-                      aria-label="Match mode"
-                      className="select"
-                      value={matchMode}
-                      onChange={(e) => setMatchMode(e.target.value as MatchMode)}
-                    >
-                      <option value="ANY">Match any</option>
-                      <option value="ALL">Match all</option>
-                    </select>
-                    <label className="checkbox-label">
-                      <input
-                        name="wholeWord"
-                        type="checkbox"
-                        checked={wholeWord}
-                        onChange={(e) => setWholeWord(e.target.checked)}
-                      />
-                      Whole word
-                    </label>
-                  </div>
-                  <button type="submit" className="btn btn-primary btn-sm">
-                    Add rule
-                  </button>
-                </div>
-              </form>
-
-              {rules.length === 0 ? (
-                <div className="empty-state" style={{ padding: '2rem 1rem', fontSize: '0.88rem' }}>
-                  No keyword rules for this watchlist yet.
-                </div>
-              ) : (
-                <div className="list-section">
-                  {rules.map((rule) => (
-                    <div key={rule.id} className="list-row">
-                      <div className="list-row-content">
-                        <div className="list-row-title">{rule.name}</div>
-                        <div className="term-text" style={{ marginTop: '0.2rem' }}>
-                          {rule.includeTerms.map((t) => `+${t}`).join('  ')}
-                          {rule.excludeTerms.length > 0
-                            ? `  ${rule.excludeTerms.map((t) => `-${t}`).join('  ')}`
-                            : ''}
-                          {' · '}
-                          {rule.matchMode === 'ALL' ? 'all' : 'any'}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        className="btn-icon"
-                        onClick={() =>
-                          void api
-                            .deleteRule(token, rule.id)
-                            .then(() => api.listRules(token, selectedWlId))
-                            .then((res) => setRules(res.items))
-                            .catch((err) =>
-                              onError(err instanceof ApiError ? err.message : 'Delete failed'),
-                            )
-                        }
-                        aria-label={`Delete ${rule.name}`}
-                        title="Delete rule"
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <details className="subtle-disclosure">
-                <summary>Test a sample headline against your rules</summary>
-                <form
-                  className="form-row"
-                  style={{ marginTop: '0.75rem' }}
-                  onSubmit={(e) => void handlePreview(e)}
-                >
-                  <input
-                    name="sampleText"
-                    aria-label="Sample headline"
-                    className="input form-grow"
-                    value={sampleText}
-                    onChange={(e) => setSampleText(e.target.value)}
-                    placeholder="Type a headline..."
-                  />
-                  <button type="submit" className="btn btn-sm">
-                    Test
-                  </button>
-                </form>
-                {previewResult && (
-                  <p
-                    style={{
-                      margin: '0.6rem 0 0',
-                      fontSize: '0.82rem',
-                      color: 'var(--ink-muted)',
-                    }}
-                  >
-                    {previewResult.matches.length === 0
-                      ? 'No rules matched.'
-                      : previewResult.matches
-                          .map((m) => `${m.ruleName} (${m.matchedIncludeTerms.join(', ')})`)
-                          .join(' · ')}
-                  </p>
-                )}
-              </details>
-            </>
-          ) : (
-            <div className="empty-state" style={{ padding: '2rem 1rem', fontSize: '0.88rem' }}>
-              Create a watchlist above to add keyword rules.
-            </div>
-          )}
-        </div>
+        <RulesSection
+          token={token}
+          sources={sources}
+          watchlists={watchlists}
+          onChanged={onChanged}
+          onRulesCountChange={handleRulesCountChange}
+          onError={onError}
+          onNotice={onNotice}
+        />
       )}
 
       {tab === 'metrics' && (
