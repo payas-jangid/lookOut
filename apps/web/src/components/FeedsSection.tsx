@@ -127,7 +127,9 @@ export function FeedsSection({ token, sources, onChanged, onError, onNotice }: F
         <div className="list-section">
           {sources.map((src) => {
             const isBusy = busyId === src.id || pollingId === src.id;
-            const intervalKnown = POLL_INTERVAL_OPTIONS.some((o) => o.value === src.pollIntervalSec);
+            const intervalKnown = POLL_INTERVAL_OPTIONS.some(
+              (o) => o.value === src.pollIntervalSec,
+            );
             return (
               <div
                 key={src.id}

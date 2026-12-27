@@ -58,12 +58,7 @@ export function AlertsDrawer({
                 Mark all read
               </button>
             )}
-            <button
-              type="button"
-              className="btn-icon"
-              onClick={onClose}
-              aria-label="Close drawer"
-            >
+            <button type="button" className="btn-icon" onClick={onClose} aria-label="Close drawer">
               <X size={18} />
             </button>
           </div>

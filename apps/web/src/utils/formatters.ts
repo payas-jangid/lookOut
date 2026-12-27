@@ -31,10 +31,11 @@ export function formatPollSummary(outcome: PollOutcomeSummary): string {
   return parts.join(' · ');
 }
 
-export const POLL_INTERVAL_OPTIONS: readonly { readonly value: number; readonly label: string }[] = [
-  { value: 300, label: '5m' },
-  { value: 900, label: '15m' },
-  { value: 1800, label: '30m' },
-  { value: 3600, label: '1h' },
-  { value: 21600, label: '6h' },
-];
+export const POLL_INTERVAL_OPTIONS: readonly { readonly value: number; readonly label: string }[] =
+  [
+    { value: 300, label: '5m' },
+    { value: 900, label: '15m' },
+    { value: 1800, label: '30m' },
+    { value: 3600, label: '1h' },
+    { value: 21600, label: '6h' },
+  ];
