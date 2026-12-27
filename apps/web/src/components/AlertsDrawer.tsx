@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import type { AlertHitRecord } from '../types';
 import { formatRelativeTime } from './ClusterCard';
@@ -18,6 +18,8 @@ export function AlertsDrawer({
   onMarkRead,
   onMarkAllRead,
 }: AlertsDrawerProps) {
+  const [filter, setFilter] = useState<'all' | 'unread'>('all');
+
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -30,6 +32,7 @@ export function AlertsDrawer({
   if (!open) return null;
 
   const unreadCount = alerts.filter((a) => !a.isRead).length;
+  const visibleAlerts = filter === 'unread' ? alerts.filter((a) => !a.isRead) : alerts;
 
   return (
     <div
@@ -55,20 +58,50 @@ export function AlertsDrawer({
                 Mark all read
               </button>
             )}
-            <button type="button" className="btn-icon" onClick={onClose} aria-label="Close drawer">
+            <button
+              type="button"
+              className="btn-icon"
+              onClick={onClose}
+              aria-label="Close drawer"
+            >
               <X size={18} />
             </button>
           </div>
         </div>
 
         <div className="overlay-body">
-          {alerts.length === 0 ? (
+          {alerts.length > 0 && (
+            <div style={{ padding: '0.5rem 0 0.25rem' }}>
+              <div className="filter-seg" role="group" aria-label="Filter alerts">
+                <button
+                  type="button"
+                  className={`filter-seg-btn ${filter === 'all' ? 'active' : ''}`}
+                  aria-pressed={filter === 'all'}
+                  onClick={() => setFilter('all')}
+                >
+                  All ({alerts.length})
+                </button>
+                <button
+                  type="button"
+                  className={`filter-seg-btn ${filter === 'unread' ? 'active' : ''}`}
+                  aria-pressed={filter === 'unread'}
+                  onClick={() => setFilter('unread')}
+                >
+                  Unread ({unreadCount})
+                </button>
+              </div>
+            </div>
+          )}
+
+          {visibleAlerts.length === 0 ? (
             <div className="empty-state" style={{ padding: '3rem 1rem', fontSize: '0.88rem' }}>
-              No keyword alerts yet.
+              {filter === 'unread' && alerts.length > 0
+                ? 'All caught up — no unread alerts.'
+                : 'No keyword alerts yet.'}
             </div>
           ) : (
             <div className="list-section">
-              {alerts.map((alert) => (
+              {visibleAlerts.map((alert) => (
                 <div key={alert.id} className={`alert-item ${alert.isRead ? '' : 'unread'}`}>
                   <div className="row" style={{ justifyContent: 'space-between' }}>
                     <span
