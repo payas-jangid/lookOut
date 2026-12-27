@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LogOut, RefreshCw } from 'lucide-react';
+import { Bell, LogOut, Newspaper, RefreshCw, SlidersHorizontal } from 'lucide-react';
 import { api, ApiError, buildWebSocketUrl } from './api/client';
 import { loadStarterWorkspace } from './api/starterPreset';
 import { AlertsDrawer } from './components/AlertsDrawer';
@@ -41,6 +41,17 @@ export function App() {
 
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Lock background scroll while a drawer or bottom-sheet modal is open
+  useEffect(() => {
+    const hasOverlay = alertsOpen || Boolean(selectedCluster);
+    if (!hasOverlay) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [alertsOpen, selectedCluster]);
 
   const refreshFeedOnly = useCallback(
     async (authToken: string, wlId: string, q: string, sort: 'rank' | 'recent') => {
@@ -184,7 +195,14 @@ export function App() {
     setClusters([]);
     setAlerts([]);
     setActiveWatchlistId('');
+    setAlertsOpen(false);
+    setSelectedCluster(null);
     setWsConnected(false);
+  };
+
+  const handleNavigate = (nextView: 'feed' | 'manage') => {
+    setAlertsOpen(false);
+    setView(nextView);
   };
 
   const handleLoadStarter = async () => {
@@ -250,18 +268,18 @@ export function App() {
               <span>lookOut</span>
             </div>
 
-            <nav className="nav-links" aria-label="Primary navigation">
+            <nav className="nav-links desktop-nav" aria-label="Primary navigation">
               <button
                 type="button"
                 className={`nav-link ${view === 'feed' ? 'active' : ''}`}
-                onClick={() => setView('feed')}
+                onClick={() => handleNavigate('feed')}
               >
                 Feed
               </button>
               <button
                 type="button"
                 className={`nav-link ${view === 'manage' ? 'active' : ''}`}
-                onClick={() => setView('manage')}
+                onClick={() => handleNavigate('manage')}
               >
                 Sources
               </button>
@@ -278,12 +296,12 @@ export function App() {
               }
             >
               <span className={`conn-dot ${wsConnected ? 'live' : ''}`} />
-              <span className="conn-label">{wsConnected ? 'Live' : 'Offline'}</span>
+              <span>{wsConnected ? 'Live' : 'Offline'}</span>
             </span>
 
             <button
               type="button"
-              className="btn btn-ghost btn-sm"
+              className="btn btn-ghost btn-sm desktop-alerts-btn"
               onClick={() => setAlertsOpen(true)}
             >
               Alerts
@@ -357,26 +375,28 @@ export function App() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
-                <select
-                  className="select"
-                  name="sortOrder"
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as 'rank' | 'recent')}
-                  aria-label="Sort order"
-                >
-                  <option value="rank">Top</option>
-                  <option value="recent">Recent</option>
-                </select>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  disabled={busyAction !== null}
-                  onClick={() => void handlePollAll()}
-                  title="Refresh all active feeds"
-                >
-                  <RefreshCw size={13} />
-                  {busyAction === 'poll' ? 'Refreshing...' : 'Refresh'}
-                </button>
+                <div className="controls-actions">
+                  <select
+                    className="select"
+                    name="sortOrder"
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as 'rank' | 'recent')}
+                    aria-label="Sort order"
+                  >
+                    <option value="rank">Top</option>
+                    <option value="recent">Recent</option>
+                  </select>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={busyAction !== null}
+                    onClick={() => void handlePollAll()}
+                    title="Refresh all active feeds"
+                  >
+                    <RefreshCw size={13} />
+                    {busyAction === 'poll' ? 'Refreshing...' : 'Refresh'}
+                  </button>
+                </div>
               </div>
             )}
 
@@ -403,7 +423,11 @@ export function App() {
                   >
                     {busyAction === 'starter' ? 'Loading feeds...' : 'Load starter feeds'}
                   </button>
-                  <button type="button" className="btn btn-ghost" onClick={() => setView('manage')}>
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={() => handleNavigate('manage')}
+                  >
                     Add manually
                   </button>
                 </div>
@@ -431,6 +455,44 @@ export function App() {
           />
         )}
       </main>
+
+      <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
+        <button
+          type="button"
+          className={`mobile-nav-item ${view === 'feed' && !alertsOpen ? 'active' : ''}`}
+          aria-current={view === 'feed' && !alertsOpen ? 'page' : undefined}
+          onClick={() => handleNavigate('feed')}
+        >
+          <Newspaper size={18} strokeWidth={1.75} aria-hidden="true" />
+          <span>Feed</span>
+        </button>
+
+        <button
+          type="button"
+          className={`mobile-nav-item ${alertsOpen ? 'active' : ''}`}
+          onClick={() => setAlertsOpen((prev) => !prev)}
+        >
+          <span className="mobile-nav-icon-wrap">
+            <Bell size={18} strokeWidth={1.75} aria-hidden="true" />
+            {unreadAlertsCount > 0 && (
+              <span className="mobile-nav-badge">
+                {unreadAlertsCount > 99 ? '99+' : unreadAlertsCount}
+              </span>
+            )}
+          </span>
+          <span>Alerts</span>
+        </button>
+
+        <button
+          type="button"
+          className={`mobile-nav-item ${view === 'manage' && !alertsOpen ? 'active' : ''}`}
+          aria-current={view === 'manage' && !alertsOpen ? 'page' : undefined}
+          onClick={() => handleNavigate('manage')}
+        >
+          <SlidersHorizontal size={18} strokeWidth={1.75} aria-hidden="true" />
+          <span>Sources</span>
+        </button>
+      </nav>
 
       <AlertsDrawer
         open={alertsOpen}
