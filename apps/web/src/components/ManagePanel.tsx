@@ -196,7 +196,7 @@ export function ManagePanel({
             className={`tab-btn ${tab === 'rules' ? 'active' : ''}`}
             onClick={() => setTab('rules')}
           >
-            Watchlists & Rules
+            Rules
           </button>
           <button
             type="button"
@@ -214,12 +214,11 @@ export function ManagePanel({
       {tab === 'feeds' && (
         <div>
           <form className="form-card stack" onSubmit={(e) => void handleCreateSource(e)}>
-            <div className="row">
+            <div className="form-row">
               <input
                 name="sourceName"
                 aria-label="Feed name"
-                className="input"
-                style={{ flex: 1, minWidth: 160 }}
+                className="input form-grow"
                 placeholder="Name (e.g. Lobsters)"
                 required
                 value={sourceName}
@@ -239,12 +238,11 @@ export function ManagePanel({
                 <option value="MOCK">Mock Fixture</option>
               </select>
             </div>
-            <div className="row">
+            <div className="form-row">
               <input
                 name="sourceUrl"
                 aria-label="Feed URL"
-                className="input"
-                style={{ flex: 1 }}
+                className="input form-grow"
                 type="url"
                 required
                 placeholder="https://lobste.rs/rss"
@@ -265,11 +263,11 @@ export function ManagePanel({
             <div className="list-section">
               {sources.map((src) => (
                 <div key={src.id} className="list-row">
-                  <div style={{ minWidth: 0 }}>
+                  <div className="list-row-content">
                     <div className="list-row-title">{src.name}</div>
                     <div className="list-row-sub">{src.canonicalUrl}</div>
                   </div>
-                  <div className="row" style={{ gap: '0.25rem', flexShrink: 0 }}>
+                  <div className="list-row-actions">
                     <button
                       type="button"
                       className="btn btn-ghost btn-sm"
@@ -294,7 +292,7 @@ export function ManagePanel({
                       aria-label={`Delete ${src.name}`}
                       title="Delete feed"
                     >
-                      <Trash2 size={14} />
+                      <Trash2 size={15} />
                     </button>
                   </div>
                 </div>
@@ -307,15 +305,14 @@ export function ManagePanel({
       {tab === 'rules' && (
         <div>
           <form
-            className="row"
+            className="form-row"
             style={{ marginBottom: '1rem' }}
             onSubmit={(e) => void handleCreateWatchlist(e)}
           >
             <input
               name="watchlistName"
               aria-label="New watchlist name"
-              className="input"
-              style={{ flex: 1, minWidth: 160 }}
+              className="input form-grow"
               placeholder="New watchlist name"
               required
               value={wlName}
@@ -327,12 +324,11 @@ export function ManagePanel({
           </form>
 
           {watchlists.length > 0 && (
-            <div className="row" style={{ marginBottom: '1rem', flexWrap: 'nowrap' }}>
+            <div className="watchlist-picker">
               <select
                 name="selectedWatchlist"
                 aria-label="Select watchlist"
-                className="select"
-                style={{ flex: 1 }}
+                className="select form-grow"
                 value={selectedWlId}
                 onChange={(e) => setSelectedWlId(e.target.value)}
               >
@@ -357,7 +353,7 @@ export function ManagePanel({
                   aria-label="Delete selected watchlist"
                   title="Delete watchlist"
                 >
-                  <Trash2 size={14} />
+                  <Trash2 size={15} />
                 </button>
               )}
             </div>
@@ -379,7 +375,7 @@ export function ManagePanel({
                   name="includeTerms"
                   aria-label="Include keywords"
                   className="input"
-                  placeholder="Include keywords (comma-separated): intern, oa, off-campus"
+                  placeholder="Include: intern, oa, off-campus"
                   required
                   value={includeCsv}
                   onChange={(e) => setIncludeCsv(e.target.value)}
@@ -388,12 +384,12 @@ export function ManagePanel({
                   name="excludeTerms"
                   aria-label="Exclude keywords"
                   className="input"
-                  placeholder="Exclude keywords (optional): unpaid, us only"
+                  placeholder="Exclude (optional): unpaid, us only"
                   value={excludeCsv}
                   onChange={(e) => setExcludeCsv(e.target.value)}
                 />
-                <div className="row" style={{ justifyContent: 'space-between' }}>
-                  <div className="row" style={{ gap: '0.75rem' }}>
+                <div className="rule-actions">
+                  <div className="rule-options">
                     <select
                       name="matchMode"
                       aria-label="Match mode"
@@ -404,10 +400,7 @@ export function ManagePanel({
                       <option value="ANY">Match any</option>
                       <option value="ALL">Match all</option>
                     </select>
-                    <label
-                      className="row"
-                      style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', cursor: 'pointer' }}
-                    >
+                    <label className="checkbox-label">
                       <input
                         name="wholeWord"
                         type="checkbox"
@@ -431,7 +424,7 @@ export function ManagePanel({
                 <div className="list-section">
                   {rules.map((rule) => (
                     <div key={rule.id} className="list-row">
-                      <div style={{ minWidth: 0 }}>
+                      <div className="list-row-content">
                         <div className="list-row-title">{rule.name}</div>
                         <div className="term-text" style={{ marginTop: '0.2rem' }}>
                           {rule.includeTerms.map((t) => `+${t}`).join('  ')}
@@ -457,7 +450,7 @@ export function ManagePanel({
                         aria-label={`Delete ${rule.name}`}
                         title="Delete rule"
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={15} />
                       </button>
                     </div>
                   ))}
@@ -467,15 +460,14 @@ export function ManagePanel({
               <details className="subtle-disclosure">
                 <summary>Test a sample headline against your rules</summary>
                 <form
-                  className="row"
+                  className="form-row"
                   style={{ marginTop: '0.75rem' }}
                   onSubmit={(e) => void handlePreview(e)}
                 >
                   <input
                     name="sampleText"
                     aria-label="Sample headline"
-                    className="input"
-                    style={{ flex: 1 }}
+                    className="input form-grow"
                     value={sampleText}
                     onChange={(e) => setSampleText(e.target.value)}
                     placeholder="Type a headline..."
@@ -522,7 +514,7 @@ export function ManagePanel({
                   <span className="mono-label">{name}</span>
                   <span
                     className="tabular"
-                    style={{ color: 'var(--ink-muted)', fontSize: '0.82rem' }}
+                    style={{ color: 'var(--ink-muted)', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
                   >
                     p95 {stats.p95Ms.toFixed(2)}ms · {stats.count}×
                   </span>

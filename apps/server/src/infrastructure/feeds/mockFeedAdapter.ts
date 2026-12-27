@@ -34,7 +34,7 @@ export class MockFeedAdapter implements FeedSourcePort {
       };
     }
 
-    const baseTime = new Date('2026-12-17T08:00:00.000Z');
+    const baseTime = new Date();
     const urlLower = source.url.toLowerCase();
 
     if (source.kind === 'REDDIT_RSS' || urlLower.includes('reddit')) {
