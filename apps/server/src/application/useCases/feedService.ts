@@ -105,7 +105,10 @@ export class FeedService {
     return { ...cluster, isBookmarked: ids.has(cluster.id) };
   }
 
-  async addBookmark(clusterId: string, userId: string): Promise<{ clusterId: string; bookmarked: true }> {
+  async addBookmark(
+    clusterId: string,
+    userId: string,
+  ): Promise<{ clusterId: string; bookmarked: true }> {
     if (!this.bookmarks) {
       throw new NotFoundError('Bookmarks are not enabled');
     }
