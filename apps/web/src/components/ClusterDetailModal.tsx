@@ -1,14 +1,21 @@
 import { useEffect } from 'react';
-import { X } from 'lucide-react';
+import { Bookmark, X } from 'lucide-react';
 import type { ClusterDetail } from '../types';
 import { formatRelativeTime } from './ClusterCard';
 
 interface ClusterDetailModalProps {
   cluster: ClusterDetail | null;
   onClose: () => void;
+  onToggleBookmark: (cluster: ClusterDetail) => void;
+  bookmarkBusy?: boolean;
 }
 
-export function ClusterDetailModal({ cluster, onClose }: ClusterDetailModalProps) {
+export function ClusterDetailModal({
+  cluster,
+  onClose,
+  onToggleBookmark,
+  bookmarkBusy,
+}: ClusterDetailModalProps) {
   useEffect(() => {
     if (!cluster) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -52,15 +59,28 @@ export function ClusterDetailModal({ cluster, onClose }: ClusterDetailModalProps
               {cluster.canonicalTitle}
             </h2>
           </div>
-          <button
-            type="button"
-            className="btn-icon"
-            style={{ flexShrink: 0 }}
-            onClick={onClose}
-            aria-label="Close modal"
-          >
-            <X size={18} />
-          </button>
+          <div className="modal-header-actions">
+            <button
+              type="button"
+              className={`btn-icon bookmark-btn ${cluster.isBookmarked ? 'active' : ''}`}
+              disabled={bookmarkBusy}
+              onClick={() => onToggleBookmark(cluster)}
+              aria-label={cluster.isBookmarked ? 'Remove bookmark' : 'Save story'}
+              aria-pressed={Boolean(cluster.isBookmarked)}
+              title={cluster.isBookmarked ? 'Remove bookmark' : 'Save for later'}
+            >
+              <Bookmark size={16} fill={cluster.isBookmarked ? 'currentColor' : 'none'} />
+            </button>
+            <button
+              type="button"
+              className="btn-icon"
+              style={{ flexShrink: 0 }}
+              onClick={onClose}
+              aria-label="Close modal"
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
         <div className="overlay-body">

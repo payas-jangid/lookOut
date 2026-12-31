@@ -21,9 +21,19 @@ import type {
 const TOKEN_STORAGE_KEY = 'lookout_access_token';
 const FEED_PAGE_SIZE = 20;
 
+function readInitialSavedTab(): boolean {
+  try {
+    return new URLSearchParams(window.location.search).get('tab') === 'saved';
+  } catch {
+    return false;
+  }
+}
+
 function readInitialWatchlistId(): string {
   try {
-    return new URLSearchParams(window.location.search).get('watchlist') ?? '';
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('tab') === 'saved') return '';
+    return params.get('watchlist') ?? '';
   } catch {
     return '';
   }
@@ -37,6 +47,7 @@ export function App() {
   const [view, setView] = useState<'feed' | 'manage'>('feed');
   const [sources, setSources] = useState<SourceRecord[]>([]);
   const [watchlists, setWatchlists] = useState<WatchlistRecord[]>([]);
+  const [savedOnly, setSavedOnly] = useState<boolean>(readInitialSavedTab);
   const [activeWatchlistId, setActiveWatchlistId] = useState<string>(readInitialWatchlistId);
   const [sortBy, setSortBy] = useState<'rank' | 'recent'>('rank');
   const [searchQuery, setSearchQuery] = useState('');
@@ -44,6 +55,7 @@ export function App() {
   const [clusters, setClusters] = useState<ClusterDetail[]>([]);
   const [totalClusters, setTotalClusters] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [bookmarkingIds, setBookmarkingIds] = useState<Set<string>>(() => new Set());
   const [selectedCluster, setSelectedCluster] = useState<ClusterDetail | null>(null);
 
   const [alerts, setAlerts] = useState<AlertHitRecord[]>([]);
@@ -72,27 +84,41 @@ export function App() {
     return () => clearTimeout(timer);
   }, [noticeMsg]);
 
-  // Keep active watchlist synced in URL query string for bookmarking/refresh
+  // Keep active tab/watchlist synced in URL query string for bookmarking/refresh
   useEffect(() => {
     if (!user) return;
     const url = new URL(window.location.href);
-    if (activeWatchlistId) {
-      url.searchParams.set('watchlist', activeWatchlistId);
-    } else {
+    if (savedOnly) {
+      url.searchParams.set('tab', 'saved');
       url.searchParams.delete('watchlist');
+    } else {
+      url.searchParams.delete('tab');
+      if (activeWatchlistId) {
+        url.searchParams.set('watchlist', activeWatchlistId);
+      } else {
+        url.searchParams.delete('watchlist');
+      }
     }
     window.history.replaceState(null, '', url.toString());
-  }, [activeWatchlistId, user]);
+  }, [activeWatchlistId, savedOnly, user]);
 
   const refreshFeedOnly = useCallback(
-    async (authToken: string, wlId: string, q: string, sort: 'rank' | 'recent') => {
-      const feed = await api.getFeed(authToken, {
-        watchlistId: wlId || undefined,
-        q: q.trim() || undefined,
-        sort,
-        limit: FEED_PAGE_SIZE,
-        offset: 0,
-      });
+    async (
+      authToken: string,
+      wlId: string,
+      q: string,
+      sort: 'rank' | 'recent',
+      isSaved: boolean,
+    ) => {
+      const feed = isSaved
+        ? await api.listBookmarks(authToken, { limit: FEED_PAGE_SIZE, offset: 0 })
+        : await api.getFeed(authToken, {
+            watchlistId: wlId || undefined,
+            q: q.trim() || undefined,
+            sort,
+            limit: FEED_PAGE_SIZE,
+            offset: 0,
+          });
       setClusters(feed.items);
       setTotalClusters(feed.total);
     },
@@ -143,16 +169,18 @@ export function App() {
   useEffect(() => {
     if (!token || !user) return;
     const timer = setTimeout(() => {
-      void refreshFeedOnly(token, activeWatchlistId, searchQuery, sortBy).catch((err) => {
-        setErrorMsg(err instanceof ApiError ? err.message : 'Failed to load feed');
-      });
+      void refreshFeedOnly(token, activeWatchlistId, searchQuery, sortBy, savedOnly).catch(
+        (err) => {
+          setErrorMsg(err instanceof ApiError ? err.message : 'Failed to load feed');
+        },
+      );
     }, 120);
     return () => clearTimeout(timer);
-  }, [token, user, activeWatchlistId, searchQuery, sortBy, refreshFeedOnly]);
+  }, [token, user, activeWatchlistId, searchQuery, sortBy, savedOnly, refreshFeedOnly]);
 
   // Keep latest query params in a ref so WS event handlers avoid stale closures
-  const latestQueryRef = useRef({ activeWatchlistId, searchQuery, sortBy });
-  latestQueryRef.current = { activeWatchlistId, searchQuery, sortBy };
+  const latestQueryRef = useRef({ activeWatchlistId, searchQuery, sortBy, savedOnly });
+  latestQueryRef.current = { activeWatchlistId, searchQuery, sortBy, savedOnly };
 
   useEffect(() => {
     if (!token || !user) return;
@@ -190,9 +218,15 @@ export function App() {
             );
           } else if (msg.type === 'cluster.updated') {
             const q = latestQueryRef.current;
-            void refreshFeedOnly(token, q.activeWatchlistId, q.searchQuery, q.sortBy).catch(
-              () => {},
-            );
+            if (!q.savedOnly) {
+              void refreshFeedOnly(
+                token,
+                q.activeWatchlistId,
+                q.searchQuery,
+                q.sortBy,
+                false,
+              ).catch(() => {});
+            }
           }
         } catch {
           // Ignore malformed frame
@@ -228,6 +262,7 @@ export function App() {
     setWatchlists([]);
     setClusters([]);
     setAlerts([]);
+    setSavedOnly(false);
     setActiveWatchlistId('');
     setAlertsOpen(false);
     setSelectedCluster(null);
@@ -246,7 +281,7 @@ export function App() {
     try {
       await loadStarterWorkspace(token);
       await loadWorkspaceData(token);
-      await refreshFeedOnly(token, activeWatchlistId, searchQuery, sortBy);
+      await refreshFeedOnly(token, activeWatchlistId, searchQuery, sortBy, savedOnly);
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : 'Could not load starter feeds');
     } finally {
@@ -307,7 +342,7 @@ export function App() {
       }
 
       await loadWorkspaceData(token);
-      await refreshFeedOnly(token, activeWatchlistId, searchQuery, sortBy);
+      await refreshFeedOnly(token, activeWatchlistId, searchQuery, sortBy, savedOnly);
     } catch (err) {
       setErrorMsg(err instanceof ApiError ? err.message : 'Refresh failed');
     } finally {
@@ -320,13 +355,15 @@ export function App() {
     setLoadingMore(true);
     setErrorMsg(null);
     try {
-      const page = await api.getFeed(token, {
-        watchlistId: activeWatchlistId || undefined,
-        q: searchQuery.trim() || undefined,
-        sort: sortBy,
-        limit: FEED_PAGE_SIZE,
-        offset: clusters.length,
-      });
+      const page = savedOnly
+        ? await api.listBookmarks(token, { limit: FEED_PAGE_SIZE, offset: clusters.length })
+        : await api.getFeed(token, {
+            watchlistId: activeWatchlistId || undefined,
+            q: searchQuery.trim() || undefined,
+            sort: sortBy,
+            limit: FEED_PAGE_SIZE,
+            offset: clusters.length,
+          });
       setClusters((prev) => {
         const seen = new Set(prev.map((c) => c.id));
         const next = page.items.filter((c) => !seen.has(c.id));
@@ -340,6 +377,53 @@ export function App() {
     }
   };
 
+  const handleToggleBookmark = useCallback(
+    async (cluster: ClusterDetail) => {
+      if (!token) return;
+      const nextSaved = !cluster.isBookmarked;
+      setBookmarkingIds((prev) => {
+        const next = new Set(prev);
+        next.add(cluster.id);
+        return next;
+      });
+      try {
+        if (nextSaved) {
+          await api.addBookmark(token, cluster.id);
+          setClusters((prev) =>
+            prev.map((c) => (c.id === cluster.id ? { ...c, isBookmarked: true } : c)),
+          );
+          setSelectedCluster((prev) =>
+            prev && prev.id === cluster.id ? { ...prev, isBookmarked: true } : prev,
+          );
+          setNoticeMsg('Saved for later.');
+        } else {
+          await api.removeBookmark(token, cluster.id);
+          if (latestQueryRef.current.savedOnly) {
+            setClusters((prev) => prev.filter((c) => c.id !== cluster.id));
+            setTotalClusters((prev) => Math.max(0, prev - 1));
+          } else {
+            setClusters((prev) =>
+              prev.map((c) => (c.id === cluster.id ? { ...c, isBookmarked: false } : c)),
+            );
+          }
+          setSelectedCluster((prev) =>
+            prev && prev.id === cluster.id ? { ...prev, isBookmarked: false } : prev,
+          );
+          setNoticeMsg('Removed from saved.');
+        }
+      } catch (err) {
+        setErrorMsg(err instanceof ApiError ? err.message : 'Could not update bookmark');
+      } finally {
+        setBookmarkingIds((prev) => {
+          const next = new Set(prev);
+          next.delete(cluster.id);
+          return next;
+        });
+      }
+    },
+    [token],
+  );
+
   const handleError = useCallback((msg: string) => setErrorMsg(msg), []);
   const handleNotice = useCallback((msg: string) => {
     setErrorMsg(null);
@@ -350,7 +434,7 @@ export function App() {
     if (!token) return;
     await loadWorkspaceData(token);
     const q = latestQueryRef.current;
-    await refreshFeedOnly(token, q.activeWatchlistId, q.searchQuery, q.sortBy);
+    await refreshFeedOnly(token, q.activeWatchlistId, q.searchQuery, q.sortBy, q.savedOnly);
   }, [token, loadWorkspaceData, refreshFeedOnly]);
 
   const unreadAlertsCount = useMemo(() => alerts.filter((a) => !a.isRead).length, [alerts]);
@@ -464,29 +548,49 @@ export function App() {
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={activeWatchlistId === ''}
-                  className={`tab-btn ${activeWatchlistId === '' ? 'active' : ''}`}
-                  onClick={() => setActiveWatchlistId('')}
+                  aria-selected={!savedOnly && activeWatchlistId === ''}
+                  className={`tab-btn ${!savedOnly && activeWatchlistId === '' ? 'active' : ''}`}
+                  onClick={() => {
+                    setSavedOnly(false);
+                    setActiveWatchlistId('');
+                  }}
                 >
                   All
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={savedOnly}
+                  className={`tab-btn ${savedOnly ? 'active' : ''}`}
+                  onClick={() => {
+                    setSavedOnly(true);
+                    setActiveWatchlistId('');
+                  }}
+                >
+                  Saved
                 </button>
                 {watchlists.map((wl) => (
                   <button
                     key={wl.id}
                     type="button"
                     role="tab"
-                    aria-selected={activeWatchlistId === wl.id}
-                    className={`tab-btn ${activeWatchlistId === wl.id ? 'active' : ''}`}
-                    onClick={() => setActiveWatchlistId(wl.id)}
+                    aria-selected={!savedOnly && activeWatchlistId === wl.id}
+                    className={`tab-btn ${!savedOnly && activeWatchlistId === wl.id ? 'active' : ''}`}
+                    onClick={() => {
+                      setSavedOnly(false);
+                      setActiveWatchlistId(wl.id);
+                    }}
                   >
                     {wl.name}
                   </button>
                 ))}
               </div>
-              <span className="count-label">{totalClusters} stories</span>
+              <span className="count-label">
+                {totalClusters} {savedOnly ? 'saved' : 'stories'}
+              </span>
             </div>
 
-            {sources.length > 0 && (
+            {!savedOnly && sources.length > 0 && (
               <div className="controls-row">
                 <input
                   className="input search-input"
@@ -528,30 +632,51 @@ export function App() {
                   <h2
                     style={{ margin: 0, fontSize: '1.05rem', fontWeight: 600, color: 'var(--ink)' }}
                   >
-                    {sources.length === 0 ? 'No feeds yet' : 'No matching stories'}
+                    {savedOnly
+                      ? 'No saved stories yet'
+                      : sources.length === 0
+                        ? 'No feeds yet'
+                        : 'No matching stories'}
                   </h2>
                   <p style={{ margin: 0, fontSize: '0.88rem' }}>
-                    {sources.length === 0
-                      ? 'Load starter feeds across Lobsters, Hacker News, and GitHub, or add your own.'
-                      : 'Try clearing your search or refreshing your feeds.'}
+                    {savedOnly
+                      ? 'Use the bookmark icon on any story to keep it here for later reading.'
+                      : sources.length === 0
+                        ? 'Load starter feeds across Lobsters, Hacker News, and GitHub, or add your own.'
+                        : 'Try clearing your search or refreshing your feeds.'}
                   </p>
                 </div>
                 <div className="row" style={{ marginTop: '0.25rem' }}>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    disabled={busyAction !== null}
-                    onClick={() => void handleLoadStarter()}
-                  >
-                    {busyAction === 'starter' ? 'Loading feeds...' : 'Load starter feeds'}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-ghost"
-                    onClick={() => handleNavigate('manage')}
-                  >
-                    Add manually
-                  </button>
+                  {savedOnly ? (
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() => {
+                        setSavedOnly(false);
+                        setActiveWatchlistId('');
+                      }}
+                    >
+                      Browse feed
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        disabled={busyAction !== null}
+                        onClick={() => void handleLoadStarter()}
+                      >
+                        {busyAction === 'starter' ? 'Loading feeds...' : 'Load starter feeds'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost"
+                        onClick={() => handleNavigate('manage')}
+                      >
+                        Add manually
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             ) : (
@@ -562,6 +687,8 @@ export function App() {
                       key={cluster.id}
                       cluster={cluster}
                       onInspect={(c) => setSelectedCluster(c)}
+                      onToggleBookmark={(c) => void handleToggleBookmark(c)}
+                      bookmarkBusy={bookmarkingIds.has(cluster.id)}
                     />
                   ))}
                 </div>
@@ -651,7 +778,12 @@ export function App() {
         }
       />
 
-      <ClusterDetailModal cluster={selectedCluster} onClose={() => setSelectedCluster(null)} />
+      <ClusterDetailModal
+        cluster={selectedCluster}
+        onClose={() => setSelectedCluster(null)}
+        onToggleBookmark={(c) => void handleToggleBookmark(c)}
+        bookmarkBusy={selectedCluster ? bookmarkingIds.has(selectedCluster.id) : false}
+      />
     </div>
   );
 }

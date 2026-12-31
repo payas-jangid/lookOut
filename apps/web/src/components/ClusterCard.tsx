@@ -1,8 +1,11 @@
+import { Bookmark } from 'lucide-react';
 import type { ClusterDetail } from '../types';
 
 interface ClusterCardProps {
   cluster: ClusterDetail;
   onInspect: (cluster: ClusterDetail) => void;
+  onToggleBookmark: (cluster: ClusterDetail) => void;
+  bookmarkBusy?: boolean;
 }
 
 export function formatRelativeTime(iso: string): string {
@@ -15,7 +18,12 @@ export function formatRelativeTime(iso: string): string {
   return `${days}d ago`;
 }
 
-export function ClusterCard({ cluster, onInspect }: ClusterCardProps) {
+export function ClusterCard({
+  cluster,
+  onInspect,
+  onToggleBookmark,
+  bookmarkBusy,
+}: ClusterCardProps) {
   const uniqueSourceNames = Array.from(
     new Set(cluster.articles.map((a) => a.sourceName ?? 'Source')),
   );
@@ -50,17 +58,30 @@ export function ClusterCard({ cluster, onInspect }: ClusterCardProps) {
           )}
         </div>
 
-        {isMerged && (
+        <div className="story-meta-actions">
+          {isMerged && (
+            <button
+              type="button"
+              className="cluster-trigger"
+              onClick={() => onInspect(cluster)}
+              title="View merged posts in this cluster"
+            >
+              {cluster.articleCount} merged
+              {cluster.sourceCount > 1 ? ` · ${cluster.sourceCount} sources` : ''}
+            </button>
+          )}
           <button
             type="button"
-            className="cluster-trigger"
-            onClick={() => onInspect(cluster)}
-            title="View merged posts in this cluster"
+            className={`btn-icon bookmark-btn ${cluster.isBookmarked ? 'active' : ''}`}
+            disabled={bookmarkBusy}
+            aria-label={cluster.isBookmarked ? 'Remove bookmark' : 'Save story'}
+            aria-pressed={Boolean(cluster.isBookmarked)}
+            title={cluster.isBookmarked ? 'Remove bookmark' : 'Save for later'}
+            onClick={() => onToggleBookmark(cluster)}
           >
-            {cluster.articleCount} merged
-            {cluster.sourceCount > 1 ? ` · ${cluster.sourceCount} sources` : ''}
+            <Bookmark size={15} fill={cluster.isBookmarked ? 'currentColor' : 'none'} />
           </button>
-        )}
+        </div>
       </div>
     </article>
   );
