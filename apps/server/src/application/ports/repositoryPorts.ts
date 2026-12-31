@@ -2,9 +2,12 @@ import type {
   AlertHitRecord,
   AlertRuleRecord,
   ArticleRecord,
+  BookmarkRecord,
   ClusterDetail,
   ClusterRecord,
   MatchMode,
+  NotificationChannelRecord,
+  NotificationKind,
   SourceKind,
   SourceRecord,
   UserRecord,
@@ -181,4 +184,40 @@ export interface AlertHitRepositoryPort {
   ): Promise<{ readonly items: AlertHitRecord[]; readonly total: number }>;
   markRead(hitId: string, userId: string): Promise<AlertHitRecord | null>;
   markAllRead(userId: string, watchlistId?: string): Promise<number>;
+}
+
+export interface BookmarkRepositoryPort {
+  add(userId: string, clusterId: string): Promise<BookmarkRecord>;
+  remove(userId: string, clusterId: string): Promise<void>;
+  listClusterIds(userId: string, clusterIds: readonly string[]): Promise<Set<string>>;
+  listClustersByUser(
+    userId: string,
+    limit: number,
+    offset: number,
+  ): Promise<{ readonly items: ClusterDetail[]; readonly total: number }>;
+}
+
+export interface CreateNotificationChannelInput {
+  readonly userId: string;
+  readonly kind: NotificationKind;
+  readonly label: string;
+  readonly webhookUrl: string | null;
+  readonly telegramToken: string | null;
+  readonly telegramChatId: string | null;
+}
+
+export interface UpdateNotificationChannelInput {
+  readonly label?: string;
+  readonly isActive?: boolean;
+  readonly lastSentAt?: Date | null;
+  readonly lastError?: string | null;
+}
+
+export interface NotificationChannelRepositoryPort {
+  create(input: CreateNotificationChannelInput): Promise<NotificationChannelRecord>;
+  listByUser(userId: string): Promise<NotificationChannelRecord[]>;
+  listActiveByUser(userId: string): Promise<NotificationChannelRecord[]>;
+  findByIdForUser(id: string, userId: string): Promise<NotificationChannelRecord | null>;
+  updateById(id: string, input: UpdateNotificationChannelInput): Promise<NotificationChannelRecord>;
+  deleteById(id: string): Promise<void>;
 }
