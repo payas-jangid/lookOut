@@ -6,6 +6,7 @@ import type {
   MatchMode,
   MetricsSnapshot,
   RulePreviewResult,
+  SafeNotificationChannel,
   SafeUser,
   SourceKind,
   SourceRecord,
@@ -243,6 +244,60 @@ export const api = {
       token,
       body: watchlistId ? { watchlistId } : {},
     }),
+
+  listBookmarks: (token: string, params: { limit?: number; offset?: number } = {}) => {
+    const qs = new URLSearchParams();
+    qs.set('limit', String(params.limit ?? 20));
+    if (params.offset && params.offset > 0) qs.set('offset', String(params.offset));
+    return request<{ items: ClusterDetail[]; total: number }>(
+      `/api/v1/bookmarks?${qs.toString()}`,
+      { token },
+    );
+  },
+
+  addBookmark: (token: string, clusterId: string) =>
+    request<{ clusterId: string; bookmarked: true }>(`/api/v1/clusters/${clusterId}/bookmark`, {
+      method: 'POST',
+      token,
+    }),
+
+  removeBookmark: (token: string, clusterId: string) =>
+    request<void>(`/api/v1/clusters/${clusterId}/bookmark`, { method: 'DELETE', token }),
+
+  listNotificationChannels: (token: string) =>
+    request<{ items: SafeNotificationChannel[] }>('/api/v1/notifications/channels', { token }),
+
+  createNotificationChannel: (
+    token: string,
+    body:
+      | { kind: 'DISCORD'; label: string; webhookUrl: string }
+      | { kind: 'TELEGRAM'; label: string; telegramToken: string; telegramChatId: string },
+  ) =>
+    request<{ channel: SafeNotificationChannel }>('/api/v1/notifications/channels', {
+      method: 'POST',
+      token,
+      body,
+    }),
+
+  updateNotificationChannel: (
+    token: string,
+    id: string,
+    body: { label?: string; isActive?: boolean },
+  ) =>
+    request<{ channel: SafeNotificationChannel }>(`/api/v1/notifications/channels/${id}`, {
+      method: 'PATCH',
+      token,
+      body,
+    }),
+
+  deleteNotificationChannel: (token: string, id: string) =>
+    request<void>(`/api/v1/notifications/channels/${id}`, { method: 'DELETE', token }),
+
+  testNotificationChannel: (token: string, id: string) =>
+    request<{ ok: boolean; error?: string; channel: SafeNotificationChannel }>(
+      `/api/v1/notifications/channels/${id}/test`,
+      { method: 'POST', token },
+    ),
 
   getMetrics: () => request<MetricsSnapshot>('/metrics/json'),
 };
