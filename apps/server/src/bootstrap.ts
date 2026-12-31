@@ -4,9 +4,12 @@ import { Redis } from 'ioredis';
 import type {
   AlertHitRepositoryPort,
   AlertRuleRepositoryPort,
+  BookmarkRepositoryPort,
   CachePort,
   ClusterRepositoryPort,
   IngestionQueuePort,
+  NotificationChannelRepositoryPort,
+  NotificationPort,
   RateLimiterPort,
   ReadinessProbePort,
   RealtimeEventBusPort,
@@ -18,6 +21,7 @@ import { AlertRuleService } from './application/useCases/alertRuleService.js';
 import { AuthService } from './application/useCases/authService.js';
 import { FeedService } from './application/useCases/feedService.js';
 import { IngestService } from './application/useCases/ingestService.js';
+import { NotificationService } from './application/useCases/notificationService.js';
 import { PollSourceService } from './application/useCases/pollSourceService.js';
 import { SourceService } from './application/useCases/sourceService.js';
 import { WatchlistService } from './application/useCases/watchlistService.js';
@@ -33,10 +37,14 @@ import { RedisReadinessProbe } from './infrastructure/health/redisProbe.js';
 import { ShutdownCoordinator } from './infrastructure/lifecycle/shutdownCoordinator.js';
 import { PinoLoggerAdapter, createPinoInstance } from './infrastructure/logger/pinoLogger.js';
 import { InMemoryMetricsRegistry } from './infrastructure/metrics/inMemoryMetrics.js';
+import { NoopNotificationAdapter } from './infrastructure/notifications/noopNotificationAdapter.js';
+import { WebhookNotificationAdapter } from './infrastructure/notifications/webhookNotificationAdapter.js';
 import {
   InMemoryAlertHitRepository,
   InMemoryAlertRuleRepository,
+  InMemoryBookmarkRepository,
   InMemoryClusterRepository,
+  InMemoryNotificationChannelRepository,
   InMemorySourceRepository,
   InMemoryState,
   InMemoryUserRepository,
@@ -45,7 +53,9 @@ import {
 import {
   PrismaAlertHitRepository,
   PrismaAlertRuleRepository,
+  PrismaBookmarkRepository,
   PrismaClusterRepository,
+  PrismaNotificationChannelRepository,
   PrismaSourceRepository,
   PrismaUserRepository,
   PrismaWatchlistRepository,
@@ -86,6 +96,8 @@ export async function startServer(overrides: StartServerOverrides = {}): Promise
   let ruleRepo: AlertRuleRepositoryPort;
   let clusterRepo: ClusterRepositoryPort;
   let alertHitRepo: AlertHitRepositoryPort;
+  let bookmarkRepo: BookmarkRepositoryPort;
+  let notificationChannelRepo: NotificationChannelRepositoryPort;
   let cache: CachePort;
   let rateLimiter: RateLimiterPort;
   let eventBus: RealtimeEventBusPort;
@@ -101,6 +113,8 @@ export async function startServer(overrides: StartServerOverrides = {}): Promise
     ruleRepo = new InMemoryAlertRuleRepository(state);
     clusterRepo = new InMemoryClusterRepository(state);
     alertHitRepo = new InMemoryAlertHitRepository(state);
+    bookmarkRepo = new InMemoryBookmarkRepository(state);
+    notificationChannelRepo = new InMemoryNotificationChannelRepository(state);
     cache = new InMemoryCacheAdapter();
     rateLimiter = new InMemorySlidingWindowRateLimiter();
     eventBus = new InMemoryEventBus();
@@ -129,6 +143,8 @@ export async function startServer(overrides: StartServerOverrides = {}): Promise
     ruleRepo = new PrismaAlertRuleRepository(prisma);
     clusterRepo = new PrismaClusterRepository(prisma);
     alertHitRepo = new PrismaAlertHitRepository(prisma);
+    bookmarkRepo = new PrismaBookmarkRepository(prisma);
+    notificationChannelRepo = new PrismaNotificationChannelRepository(prisma);
     cache = new RedisCacheAdapter(redis, logger);
     rateLimiter = new RedisSlidingWindowRateLimiter(redis, logger);
 
@@ -152,6 +168,11 @@ export async function startServer(overrides: StartServerOverrides = {}): Promise
   const hasher = new ScryptPasswordHasher();
   const tokens = new JwtTokenService(config.JWT_SECRET);
   const feedRegistry = new FeedAdapterRegistry(feedMode);
+  const notifier: NotificationPort =
+    storageMode === 'memory' || feedMode === 'mock'
+      ? new NoopNotificationAdapter()
+      : new WebhookNotificationAdapter();
+  const notificationService = new NotificationService(notificationChannelRepo, notifier, logger);
   const ingestService = new IngestService(
     sourceRepo,
     watchlistRepo,
@@ -161,6 +182,7 @@ export async function startServer(overrides: StartServerOverrides = {}): Promise
     cache,
     eventBus,
     metrics,
+    notificationService,
   );
   const pollSourceService = new PollSourceService(sourceRepo, feedRegistry, ingestService, logger);
 
@@ -204,8 +226,9 @@ export async function startServer(overrides: StartServerOverrides = {}): Promise
       watchlistService: new WatchlistService(watchlistRepo, sourceRepo, cache),
       alertRuleService: new AlertRuleService(ruleRepo, watchlistRepo),
       ingestService,
-      feedService: new FeedService(clusterRepo, watchlistRepo, alertHitRepo, cache),
+      feedService: new FeedService(clusterRepo, watchlistRepo, alertHitRepo, cache, bookmarkRepo),
       pollSourceService,
+      notificationService,
     },
   });
 

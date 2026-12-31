@@ -103,3 +103,27 @@ export const alertsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional(),
   offset: z.coerce.number().int().min(0).optional(),
 });
+
+export const bookmarksQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+  offset: z.coerce.number().int().min(0).optional(),
+});
+
+export const createNotificationChannelSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('DISCORD'),
+    label: z.string().min(1).max(80),
+    webhookUrl: z.string().url(),
+  }),
+  z.object({
+    kind: z.literal('TELEGRAM'),
+    label: z.string().min(1).max(80),
+    telegramToken: z.string().min(10).max(200),
+    telegramChatId: z.string().min(1).max(64),
+  }),
+]);
+
+export const updateNotificationChannelSchema = z.object({
+  label: z.string().min(1).max(80).optional(),
+  isActive: z.boolean().optional(),
+});

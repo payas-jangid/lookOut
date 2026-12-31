@@ -978,6 +978,87 @@ input[type='checkbox'] {
   }
 }
 
+/* ---------- Bookmarks & Webhooks ---------- */
+
+.story-meta-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.modal-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  flex-shrink: 0;
+}
+
+.bookmark-btn {
+  padding: 0.25rem;
+  color: var(--ink-subtle);
+}
+
+.bookmark-btn.active {
+  color: var(--ink);
+}
+
+.webhook-kind-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.webhook-kind-toggle {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.webhook-kind-btn {
+  border: 0;
+  background: transparent;
+  color: var(--ink-subtle);
+  padding: 0.28rem 0.7rem;
+  border-radius: 5px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
+}
+
+.webhook-kind-btn.active {
+  background: var(--surface-muted);
+  color: var(--ink);
+}
+
+.webhook-hint {
+  font-size: 0.76rem;
+  color: var(--ink-subtle);
+}
+
+.webhook-kind-tag {
+  margin-left: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--ink-subtle);
+}
+
+.webhook-error-line {
+  margin-top: 0.25rem;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
 /* ---------- Hover styles only for pointer devices ---------- */
 
 @media (hover: hover) {
@@ -1379,6 +1460,26 @@ input[type='checkbox'] {
 
   .load-more-wrap .btn {
     width: 100%;
+  }
+
+  .webhook-kind-toggle {
+    width: 100%;
+  }
+
+  .webhook-kind-btn {
+    flex: 1;
+    min-height: 40px;
+    font-size: 0.85rem;
+  }
+
+  .bookmark-btn {
+    min-width: 44px;
+    min-height: 44px;
+    margin: -0.35rem -0.5rem -0.35rem 0;
+  }
+
+  .manage-username {
+    display: none;
   }
 }
 

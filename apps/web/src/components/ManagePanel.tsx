@@ -3,6 +3,7 @@ import { api } from '../api/client';
 import type { MetricsSnapshot, SourceRecord, WatchlistRecord } from '../types';
 import { FeedsSection } from './FeedsSection';
 import { RulesSection } from './RulesSection';
+import { WebhooksSection } from './WebhooksSection';
 
 interface ManagePanelProps {
   token: string;
@@ -14,7 +15,7 @@ interface ManagePanelProps {
   onNotice: (msg: string) => void;
 }
 
-type ManageTab = 'feeds' | 'rules' | 'metrics';
+type ManageTab = 'feeds' | 'rules' | 'webhooks' | 'metrics';
 
 export function ManagePanel({
   token,
@@ -72,6 +73,15 @@ export function ManagePanel({
           <button
             type="button"
             role="tab"
+            aria-selected={tab === 'webhooks'}
+            className={`tab-btn ${tab === 'webhooks' ? 'active' : ''}`}
+            onClick={() => setTab('webhooks')}
+          >
+            Webhooks
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={tab === 'metrics'}
             className={`tab-btn ${tab === 'metrics' ? 'active' : ''}`}
             onClick={() => setTab('metrics')}
@@ -79,7 +89,7 @@ export function ManagePanel({
             Metrics
           </button>
         </div>
-        <span className="count-label">{username}</span>
+        <span className="count-label manage-username">{username}</span>
       </div>
 
       {tab === 'feeds' && (
@@ -102,6 +112,10 @@ export function ManagePanel({
           onError={onError}
           onNotice={onNotice}
         />
+      )}
+
+      {tab === 'webhooks' && (
+        <WebhooksSection token={token} onError={onError} onNotice={onNotice} />
       )}
 
       {tab === 'metrics' && (

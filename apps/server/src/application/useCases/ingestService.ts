@@ -78,6 +78,9 @@ export class IngestService {
     private readonly cache: CachePort,
     private readonly eventBus?: RealtimeEventBusPort,
     private readonly metrics?: MetricsPort,
+    private readonly alertDispatcher?: {
+      dispatchAlert(userId: string, alert: AlertHitRecord): Promise<void>;
+    },
   ) {}
 
   async ingestBatch(input: {
@@ -330,6 +333,9 @@ export class IngestService {
               userId: input.userId,
               alert: hitRes.hit,
             });
+          }
+          if (this.alertDispatcher) {
+            void this.alertDispatcher.dispatchAlert(input.userId, hitRes.hit).catch(() => {});
           }
         }
       }

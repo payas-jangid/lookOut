@@ -8,6 +8,7 @@ export type {
 } from './feedPort.js';
 export type { LogContext, LoggerPort } from './loggerPort.js';
 export type { DurationStats, MetricsPort, MetricsSnapshot } from './metricsPort.js';
+export type { NotificationDeliveryPayload, NotificationPort } from './notificationPort.js';
 export type { IngestionQueuePort, PollSourceJobPayload } from './queuePort.js';
 export type { RateLimitDecision, RateLimiterPort } from './rateLimiterPort.js';
 export type { ReadinessProbePort } from './readinessPort.js';
@@ -16,16 +17,20 @@ export type {
   AlertHitQueryOptions,
   AlertHitRepositoryPort,
   AlertRuleRepositoryPort,
+  BookmarkRepositoryPort,
   ClusterRepositoryPort,
   CreateAlertHitInput,
   CreateAlertRuleInput,
+  CreateNotificationChannelInput,
   CreateSourceInput,
   CreateUserInput,
   CreateWatchlistInput,
   FeedQueryOptions,
   IngestedArticleInput,
+  NotificationChannelRepositoryPort,
   SourceRepositoryPort,
   UpdateAlertRuleInput,
+  UpdateNotificationChannelInput,
   UpdateSourceInput,
   UpdateWatchlistInput,
   UserRepositoryPort,

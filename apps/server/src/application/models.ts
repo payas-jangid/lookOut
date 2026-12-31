@@ -2,6 +2,8 @@ export type SourceKind = 'RSS' | 'REDDIT_RSS' | 'GITHUB_ATOM' | 'HACKER_NEWS' | 
 
 export type MatchMode = 'ANY' | 'ALL';
 
+export type NotificationKind = 'DISCORD' | 'TELEGRAM';
+
 export interface UserRecord {
   readonly id: string;
   readonly email: string;
@@ -96,6 +98,40 @@ export interface ClusterRecord {
 
 export interface ClusterDetail extends ClusterRecord {
   readonly articles: readonly ArticleRecord[];
+  readonly isBookmarked?: boolean;
+}
+
+export interface BookmarkRecord {
+  readonly id: string;
+  readonly userId: string;
+  readonly clusterId: string;
+  readonly createdAt: Date;
+}
+
+export interface NotificationChannelRecord {
+  readonly id: string;
+  readonly userId: string;
+  readonly kind: NotificationKind;
+  readonly label: string;
+  readonly webhookUrl: string | null;
+  readonly telegramToken: string | null;
+  readonly telegramChatId: string | null;
+  readonly isActive: boolean;
+  readonly lastSentAt: Date | null;
+  readonly lastError: string | null;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+}
+
+export interface SafeNotificationChannel {
+  readonly id: string;
+  readonly kind: NotificationKind;
+  readonly label: string;
+  readonly maskedTarget: string;
+  readonly isActive: boolean;
+  readonly lastSentAt: Date | null;
+  readonly lastError: string | null;
+  readonly createdAt: Date;
 }
 
 export interface AlertHitRecord {

@@ -3,8 +3,10 @@ import type {
   AlertHitRecord,
   AlertRuleRecord,
   ArticleRecord,
+  BookmarkRecord,
   ClusterDetail,
   ClusterRecord,
+  NotificationChannelRecord,
   SourceRecord,
   UserRecord,
   WatchlistRecord,
@@ -13,16 +15,20 @@ import type {
   AlertHitQueryOptions,
   AlertHitRepositoryPort,
   AlertRuleRepositoryPort,
+  BookmarkRepositoryPort,
   ClusterRepositoryPort,
   CreateAlertHitInput,
   CreateAlertRuleInput,
+  CreateNotificationChannelInput,
   CreateSourceInput,
   CreateUserInput,
   CreateWatchlistInput,
   FeedQueryOptions,
   IngestedArticleInput,
+  NotificationChannelRepositoryPort,
   SourceRepositoryPort,
   UpdateAlertRuleInput,
+  UpdateNotificationChannelInput,
   UpdateSourceInput,
   UpdateWatchlistInput,
   UserRepositoryPort,
@@ -596,5 +602,125 @@ export class PrismaAlertHitRepository implements AlertHitRepositoryPort {
       data: { isRead: true },
     });
     return res.count;
+  }
+}
+
+export class PrismaBookmarkRepository implements BookmarkRepositoryPort {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  async add(userId: string, clusterId: string): Promise<BookmarkRecord> {
+    return this.prisma.bookmark.upsert({
+      where: { userId_clusterId: { userId, clusterId } },
+      create: { userId, clusterId },
+      update: {},
+    });
+  }
+
+  async remove(userId: string, clusterId: string): Promise<void> {
+    await this.prisma.bookmark.deleteMany({ where: { userId, clusterId } });
+  }
+
+  async listClusterIds(userId: string, clusterIds: readonly string[]): Promise<Set<string>> {
+    if (clusterIds.length === 0) return new Set();
+    const rows = await this.prisma.bookmark.findMany({
+      where: { userId, clusterId: { in: [...clusterIds] } },
+      select: { clusterId: true },
+    });
+    return new Set(rows.map((r) => r.clusterId));
+  }
+
+  async listClustersByUser(
+    userId: string,
+    limit: number,
+    offset: number,
+  ): Promise<{ readonly items: ClusterDetail[]; readonly total: number }> {
+    const where: Prisma.BookmarkWhereInput = {
+      userId,
+      cluster: { articles: { some: { source: { userId } } } },
+    };
+
+    const [total, rows] = await Promise.all([
+      this.prisma.bookmark.count({ where }),
+      this.prisma.bookmark.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        take: limit,
+        skip: offset,
+        include: {
+          cluster: {
+            include: {
+              articles: {
+                where: { source: { userId } },
+                orderBy: { engagementScore: 'desc' },
+                include: { source: { select: { name: true } } },
+              },
+            },
+          },
+        },
+      }),
+    ]);
+
+    return {
+      total,
+      items: rows.map((row) => ({
+        ...row.cluster,
+        articles: row.cluster.articles.map(toArticleRecord),
+        isBookmarked: true,
+      })),
+    };
+  }
+}
+
+export class PrismaNotificationChannelRepository implements NotificationChannelRepositoryPort {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  async create(input: CreateNotificationChannelInput): Promise<NotificationChannelRecord> {
+    return this.prisma.notificationChannel.create({
+      data: {
+        userId: input.userId,
+        kind: input.kind,
+        label: input.label,
+        webhookUrl: input.webhookUrl,
+        telegramToken: input.telegramToken,
+        telegramChatId: input.telegramChatId,
+      },
+    });
+  }
+
+  async listByUser(userId: string): Promise<NotificationChannelRecord[]> {
+    return this.prisma.notificationChannel.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
+  async listActiveByUser(userId: string): Promise<NotificationChannelRecord[]> {
+    return this.prisma.notificationChannel.findMany({
+      where: { userId, isActive: true },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
+  async findByIdForUser(id: string, userId: string): Promise<NotificationChannelRecord | null> {
+    return this.prisma.notificationChannel.findFirst({ where: { id, userId } });
+  }
+
+  async updateById(
+    id: string,
+    input: UpdateNotificationChannelInput,
+  ): Promise<NotificationChannelRecord> {
+    return this.prisma.notificationChannel.update({
+      where: { id },
+      data: {
+        ...(input.label !== undefined ? { label: input.label } : {}),
+        ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+        ...(input.lastSentAt !== undefined ? { lastSentAt: input.lastSentAt } : {}),
+        ...(input.lastError !== undefined ? { lastError: input.lastError } : {}),
+      },
+    });
+  }
+
+  async deleteById(id: string): Promise<void> {
+    await this.prisma.notificationChannel.delete({ where: { id } });
   }
 }

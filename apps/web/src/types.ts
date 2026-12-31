@@ -1,5 +1,17 @@
 export type SourceKind = 'RSS' | 'REDDIT_RSS' | 'GITHUB_ATOM' | 'HACKER_NEWS' | 'MOCK';
 export type MatchMode = 'ANY' | 'ALL';
+export type NotificationKind = 'DISCORD' | 'TELEGRAM';
+
+export interface SafeNotificationChannel {
+  readonly id: string;
+  readonly kind: NotificationKind;
+  readonly label: string;
+  readonly maskedTarget: string;
+  readonly isActive: boolean;
+  readonly lastSentAt: string | null;
+  readonly lastError: string | null;
+  readonly createdAt: string;
+}
 
 export interface SafeUser {
   readonly id: string;
@@ -71,6 +83,7 @@ export interface ClusterDetail {
   readonly totalEngagement: number;
   readonly rankScore: number;
   readonly latestPublishedAt: string;
+  readonly isBookmarked?: boolean;
   readonly articles: readonly ArticleRecord[];
 }
 

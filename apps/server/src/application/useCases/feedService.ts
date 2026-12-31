@@ -2,6 +2,7 @@ import { NotFoundError } from '../errors.js';
 import type { AlertHitRecord, ClusterDetail } from '../models.js';
 import type {
   AlertHitRepositoryPort,
+  BookmarkRepositoryPort,
   CachePort,
   ClusterRepositoryPort,
   WatchlistRepositoryPort,
@@ -27,6 +28,7 @@ export class FeedService {
     private readonly watchlists: WatchlistRepositoryPort,
     private readonly alertHits: AlertHitRepositoryPort,
     private readonly cache: CachePort,
+    private readonly bookmarks?: BookmarkRepositoryPort,
   ) {}
 
   async getClusterFeed(input: {
@@ -55,28 +57,40 @@ export class FeedService {
 
     const cacheKey = `feed:${input.userId}:${input.watchlistId ?? 'all'}:${sort}:${limit}:${offset}:${search ?? ''}`;
     const cached = await this.cache.get<FeedPage>(cacheKey);
+    let basePage: FeedPage;
     if (cached) {
-      return cached;
+      basePage = cached;
+    } else {
+      const result = await this.clusters.queryFeed({
+        userId: input.userId,
+        sourceIds,
+        search,
+        sort,
+        limit,
+        offset,
+      });
+
+      basePage = {
+        items: result.items,
+        total: result.total,
+        limit,
+        offset,
+      };
+
+      await this.cache.set(cacheKey, basePage, 30);
     }
 
-    const result = await this.clusters.queryFeed({
-      userId: input.userId,
-      sourceIds,
-      search,
-      sort,
-      limit,
-      offset,
-    });
-
-    const page: FeedPage = {
-      items: result.items,
-      total: result.total,
-      limit,
-      offset,
+    if (!this.bookmarks || basePage.items.length === 0) {
+      return basePage;
+    }
+    const bookmarkedIds = await this.bookmarks.listClusterIds(
+      input.userId,
+      basePage.items.map((c) => c.id),
+    );
+    return {
+      ...basePage,
+      items: basePage.items.map((c) => ({ ...c, isBookmarked: bookmarkedIds.has(c.id) })),
     };
-
-    await this.cache.set(cacheKey, page, 30);
-    return page;
   }
 
   async getClusterDetail(clusterId: string, userId: string): Promise<ClusterDetail> {
@@ -84,7 +98,47 @@ export class FeedService {
     if (!cluster) {
       throw new NotFoundError('Story cluster not found');
     }
-    return cluster;
+    if (!this.bookmarks) {
+      return cluster;
+    }
+    const ids = await this.bookmarks.listClusterIds(userId, [cluster.id]);
+    return { ...cluster, isBookmarked: ids.has(cluster.id) };
+  }
+
+  async addBookmark(
+    clusterId: string,
+    userId: string,
+  ): Promise<{ clusterId: string; bookmarked: true }> {
+    if (!this.bookmarks) {
+      throw new NotFoundError('Bookmarks are not enabled');
+    }
+    const cluster = await this.clusters.findClusterByIdForUser(clusterId, userId);
+    if (!cluster) {
+      throw new NotFoundError('Story cluster not found');
+    }
+    await this.bookmarks.add(userId, cluster.id);
+    return { clusterId: cluster.id, bookmarked: true };
+  }
+
+  async removeBookmark(clusterId: string, userId: string): Promise<void> {
+    if (!this.bookmarks) {
+      throw new NotFoundError('Bookmarks are not enabled');
+    }
+    await this.bookmarks.remove(userId, clusterId);
+  }
+
+  async listBookmarks(input: {
+    readonly userId: string;
+    readonly limit?: number;
+    readonly offset?: number;
+  }): Promise<FeedPage> {
+    if (!this.bookmarks) {
+      return { items: [], total: 0, limit: input.limit ?? 20, offset: input.offset ?? 0 };
+    }
+    const limit = Math.min(100, Math.max(1, input.limit ?? 20));
+    const offset = Math.max(0, input.offset ?? 0);
+    const res = await this.bookmarks.listClustersByUser(input.userId, limit, offset);
+    return { items: res.items, total: res.total, limit, offset };
   }
 
   async listAlerts(input: {

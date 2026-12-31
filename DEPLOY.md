@@ -108,7 +108,22 @@ Verify the deployed backend & frontend end to end:
 
 ---
 
-## 6. Self-Hosted Production Stack (Docker Compose)
+## 6. Keep-Alive Polling on Render Free (24/7 Alerts)
+
+Render's free web service spins down after ~15 minutes of inactivity, which pauses the in-process `PollScheduler` (and therefore automated feed polling and Discord/Telegram webhook alerts).
+
+To keep background polling running 24/7 at **$0**:
+
+1. Create a free HTTP monitor on [cron-job.org](https://cron-job.org/) (or UptimeRobot).
+2. Configure it to send `GET https://<your-render-service>.onrender.com/health` every **10–14 minutes**.
+   - `/health` is lightweight and does not touch PostgreSQL or Redis (avoid pinging `/ready` on a tight loop if you want to save Neon/Upstash usage).
+3. **Redis free-tier command cap note:** Upstash's free tier includes **500,000 commands/month**. Continuous 24/7 BullMQ polling + scheduler ticks can burn through that cap over a full month.
+   - Set `POLL_TICK_MS=300000` (5 minutes) on Upstash Free to minimize idle Redis commands.
+   - For worry-free 24/7 polling with no monthly command cap, prefer **Render Key Value (Free)** (`25 MB`, internal `redis://...` URL; ephemeral cache/queue is safe because feeds, clusters, bookmarks, and rules persist in Neon PostgreSQL).
+
+---
+
+## 7. Self-Hosted Production Stack (Docker Compose)
 
 To run PostgreSQL, Redis, the Node backend, and the Nginx-served React frontend together on a single host or VPS:
 
