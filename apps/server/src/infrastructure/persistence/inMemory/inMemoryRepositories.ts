@@ -3,8 +3,10 @@ import type {
   AlertHitRecord,
   AlertRuleRecord,
   ArticleRecord,
+  BookmarkRecord,
   ClusterDetail,
   ClusterRecord,
+  NotificationChannelRecord,
   SourceRecord,
   UserRecord,
   WatchlistRecord,
@@ -13,16 +15,20 @@ import type {
   AlertHitQueryOptions,
   AlertHitRepositoryPort,
   AlertRuleRepositoryPort,
+  BookmarkRepositoryPort,
   ClusterRepositoryPort,
   CreateAlertHitInput,
   CreateAlertRuleInput,
+  CreateNotificationChannelInput,
   CreateSourceInput,
   CreateUserInput,
   CreateWatchlistInput,
   FeedQueryOptions,
   IngestedArticleInput,
+  NotificationChannelRepositoryPort,
   SourceRepositoryPort,
   UpdateAlertRuleInput,
+  UpdateNotificationChannelInput,
   UpdateSourceInput,
   UpdateWatchlistInput,
   UserRepositoryPort,
@@ -37,6 +43,8 @@ export class InMemoryState {
   readonly clusters = new Map<string, ClusterRecord>();
   readonly articles = new Map<string, ArticleRecord>();
   readonly alertHits = new Map<string, AlertHitRecord>();
+  readonly bookmarks = new Map<string, BookmarkRecord>();
+  readonly notificationChannels = new Map<string, NotificationChannelRecord>();
 }
 
 export class InMemoryUserRepository implements UserRepositoryPort {
@@ -565,5 +573,137 @@ export class InMemoryAlertHitRepository implements AlertHitRepositoryPort {
       }
     }
     return count;
+  }
+}
+
+export class InMemoryBookmarkRepository implements BookmarkRepositoryPort {
+  constructor(private readonly state: InMemoryState) {}
+
+  async add(userId: string, clusterId: string): Promise<BookmarkRecord> {
+    const key = `${userId}:${clusterId}`;
+    const existing = this.state.bookmarks.get(key);
+    if (existing) return existing;
+    const record: BookmarkRecord = {
+      id: randomUUID(),
+      userId,
+      clusterId,
+      createdAt: new Date(),
+    };
+    this.state.bookmarks.set(key, record);
+    return record;
+  }
+
+  async remove(userId: string, clusterId: string): Promise<void> {
+    this.state.bookmarks.delete(`${userId}:${clusterId}`);
+  }
+
+  async listClusterIds(userId: string, clusterIds: readonly string[]): Promise<Set<string>> {
+    const found = new Set<string>();
+    for (const clusterId of clusterIds) {
+      if (this.state.bookmarks.has(`${userId}:${clusterId}`)) {
+        found.add(clusterId);
+      }
+    }
+    return found;
+  }
+
+  async listClustersByUser(
+    userId: string,
+    limit: number,
+    offset: number,
+  ): Promise<{ readonly items: ClusterDetail[]; readonly total: number }> {
+    const rows = Array.from(this.state.bookmarks.values())
+      .filter((b) => b.userId === userId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+
+    const details: ClusterDetail[] = [];
+    for (const bm of rows) {
+      const cluster = this.state.clusters.get(bm.clusterId);
+      if (!cluster) continue;
+      const articles = Array.from(this.state.articles.values())
+        .filter((a) => {
+          if (a.clusterId !== cluster.id) return false;
+          return this.state.sources.get(a.sourceId)?.userId === userId;
+        })
+        .map((a) => ({
+          ...a,
+          sourceName: this.state.sources.get(a.sourceId)?.name,
+        }))
+        .sort((a, b) => b.engagementScore - a.engagementScore);
+      if (articles.length === 0) continue;
+      details.push({
+        ...cluster,
+        articles,
+        isBookmarked: true,
+      });
+    }
+
+    return {
+      total: details.length,
+      items: details.slice(offset, offset + limit),
+    };
+  }
+}
+
+export class InMemoryNotificationChannelRepository implements NotificationChannelRepositoryPort {
+  constructor(private readonly state: InMemoryState) {}
+
+  async create(input: CreateNotificationChannelInput): Promise<NotificationChannelRecord> {
+    const now = new Date();
+    const record: NotificationChannelRecord = {
+      id: randomUUID(),
+      userId: input.userId,
+      kind: input.kind,
+      label: input.label,
+      webhookUrl: input.webhookUrl,
+      telegramToken: input.telegramToken,
+      telegramChatId: input.telegramChatId,
+      isActive: true,
+      lastSentAt: null,
+      lastError: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.state.notificationChannels.set(record.id, record);
+    return record;
+  }
+
+  async listByUser(userId: string): Promise<NotificationChannelRecord[]> {
+    return Array.from(this.state.notificationChannels.values())
+      .filter((c) => c.userId === userId)
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+  }
+
+  async listActiveByUser(userId: string): Promise<NotificationChannelRecord[]> {
+    return Array.from(this.state.notificationChannels.values()).filter(
+      (c) => c.userId === userId && c.isActive,
+    );
+  }
+
+  async findByIdForUser(id: string, userId: string): Promise<NotificationChannelRecord | null> {
+    const found = this.state.notificationChannels.get(id);
+    if (!found || found.userId !== userId) return null;
+    return found;
+  }
+
+  async updateById(
+    id: string,
+    input: UpdateNotificationChannelInput,
+  ): Promise<NotificationChannelRecord> {
+    const existing = this.state.notificationChannels.get(id)!;
+    const updated: NotificationChannelRecord = {
+      ...existing,
+      ...(input.label !== undefined ? { label: input.label } : {}),
+      ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+      ...(input.lastSentAt !== undefined ? { lastSentAt: input.lastSentAt } : {}),
+      ...(input.lastError !== undefined ? { lastError: input.lastError } : {}),
+      updatedAt: new Date(),
+    };
+    this.state.notificationChannels.set(id, updated);
+    return updated;
+  }
+
+  async deleteById(id: string): Promise<void> {
+    this.state.notificationChannels.delete(id);
   }
 }
