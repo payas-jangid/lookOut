@@ -3,7 +3,12 @@ import type { FeedService } from '../../../application/useCases/feedService.js';
 import type { IngestService } from '../../../application/useCases/ingestService.js';
 import { asyncHandler } from '../middleware/asyncHandler.js';
 import { requireAuthUser, type AuthenticatedRequest } from '../middleware/authMiddleware.js';
-import { alertsQuerySchema, feedQuerySchema, ingestBatchSchema } from '../validation/schemas.js';
+import {
+  alertsQuerySchema,
+  bookmarksQuerySchema,
+  feedQuerySchema,
+  ingestBatchSchema,
+} from '../validation/schemas.js';
 
 export function createFeedRouter(feedService: FeedService, ingestService: IngestService): Router {
   const router = Router();
@@ -31,6 +36,38 @@ export function createFeedRouter(feedService: FeedService, ingestService: Ingest
       const auth = requireAuthUser(req);
       const cluster = await feedService.getClusterDetail(req.params.id ?? '', auth.userId);
       res.status(200).json({ cluster });
+    }),
+  );
+
+  router.get(
+    '/bookmarks',
+    asyncHandler(async (req: AuthenticatedRequest, res) => {
+      const auth = requireAuthUser(req);
+      const query = bookmarksQuerySchema.parse(req.query);
+      const page = await feedService.listBookmarks({
+        userId: auth.userId,
+        limit: query.limit,
+        offset: query.offset,
+      });
+      res.status(200).json(page);
+    }),
+  );
+
+  router.post(
+    '/clusters/:id/bookmark',
+    asyncHandler(async (req: AuthenticatedRequest, res) => {
+      const auth = requireAuthUser(req);
+      const result = await feedService.addBookmark(req.params.id ?? '', auth.userId);
+      res.status(201).json(result);
+    }),
+  );
+
+  router.delete(
+    '/clusters/:id/bookmark',
+    asyncHandler(async (req: AuthenticatedRequest, res) => {
+      const auth = requireAuthUser(req);
+      await feedService.removeBookmark(req.params.id ?? '', auth.userId);
+      res.status(204).send();
     }),
   );
 
