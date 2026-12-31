@@ -985,6 +985,7 @@ input[type='checkbox'] {
   align-items: center;
   gap: 0.45rem;
   flex-shrink: 0;
+  margin-left: auto;
 }
 
 .modal-header-actions {
@@ -1475,6 +1476,10 @@ input[type='checkbox'] {
     min-width: 44px;
     min-height: 44px;
     margin: -0.35rem -0.5rem -0.35rem 0;
+  }
+
+  .manage-username {
+    display: none;
   }
 }
 

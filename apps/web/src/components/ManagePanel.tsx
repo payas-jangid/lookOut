@@ -89,7 +89,7 @@ export function ManagePanel({
             Metrics
           </button>
         </div>
-        <span className="count-label">{username}</span>
+        <span className="count-label manage-username">{username}</span>
       </div>
 
       {tab === 'feeds' && (
