@@ -103,7 +103,7 @@ export function WebhooksSection({ token, onError, onNotice }: WebhooksSectionPro
 
   return (
     <div>
-      <form className="form-card stack" onSubmit={(e) => void handleCreate(e)}>
+      <form className="form-card stack" autoComplete="off" onSubmit={(e) => void handleCreate(e)}>
         <div className="webhook-kind-row">
           <div className="webhook-kind-toggle" role="group" aria-label="Channel type">
             <button
@@ -131,6 +131,8 @@ export function WebhooksSection({ token, onError, onNotice }: WebhooksSectionPro
             name="webhookLabel"
             aria-label="Channel label"
             className="input form-grow"
+            autoComplete="off"
+            data-1p-ignore="true"
             placeholder={kind === 'DISCORD' ? 'Label (e.g. Internships)' : 'Label (e.g. My Phone)'}
             required
             maxLength={80}
@@ -146,6 +148,7 @@ export function WebhooksSection({ token, onError, onNotice }: WebhooksSectionPro
               aria-label="Discord webhook URL"
               className="input form-grow"
               type="url"
+              autoComplete="off"
               required
               placeholder="https://discord.com/api/webhooks/..."
               value={webhookUrl}
@@ -162,7 +165,9 @@ export function WebhooksSection({ token, onError, onNotice }: WebhooksSectionPro
               aria-label="Telegram bot token"
               className="input form-grow"
               type="password"
-              autoComplete="off"
+              autoComplete="new-password"
+              data-1p-ignore="true"
+              data-lpignore="true"
               required
               placeholder="Bot token (123456:ABC...)"
               value={telegramToken}
@@ -172,6 +177,7 @@ export function WebhooksSection({ token, onError, onNotice }: WebhooksSectionPro
               name="telegramChatId"
               aria-label="Telegram chat ID"
               className="input"
+              autoComplete="off"
               required
               placeholder="Chat ID"
               value={telegramChatId}
