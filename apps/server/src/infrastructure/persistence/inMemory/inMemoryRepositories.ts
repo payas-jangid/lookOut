@@ -5,7 +5,10 @@ import type {
   ArticleRecord,
   ClusterDetail,
   ClusterRecord,
+  JobOpeningRecord,
+  LatexResumeRecord,
   SourceRecord,
+  UserProfileRecord,
   UserRecord,
   WatchlistRecord,
 } from '../../../application/models.js';
@@ -37,6 +40,9 @@ export class InMemoryState {
   readonly clusters = new Map<string, ClusterRecord>();
   readonly articles = new Map<string, ArticleRecord>();
   readonly alertHits = new Map<string, AlertHitRecord>();
+  readonly profiles = new Map<string, UserProfileRecord>();
+  readonly resumes = new Map<string, LatexResumeRecord>();
+  readonly jobOpenings = new Map<string, JobOpeningRecord>();
 }
 
 export class InMemoryUserRepository implements UserRepositoryPort {
