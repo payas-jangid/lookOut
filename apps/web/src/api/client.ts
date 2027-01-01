@@ -3,12 +3,19 @@ import type {
   AlertRuleRecord,
   AuthResponse,
   ClusterDetail,
+  JobMatchReport,
+  JobStatus,
+  JobWithFitSummary,
   MatchMode,
   MetricsSnapshot,
+  ParsedLatexResume,
+  ResumeDetail,
+  ResumeSummary,
   RulePreviewResult,
   SafeUser,
   SourceKind,
   SourceRecord,
+  UserProfileRecord,
   WatchlistRecord,
 } from '../types';
 
@@ -245,4 +252,90 @@ export const api = {
     }),
 
   getMetrics: () => request<MetricsSnapshot>('/metrics/json'),
+
+  getProfile: (token: string) =>
+    request<{ profile: UserProfileRecord | null }>('/api/v1/profile', { token }),
+
+  saveProfile: (
+    token: string,
+    body: {
+      gradYear?: number | null;
+      degree?: string | null;
+      branch?: string | null;
+      cgpa?: number | null;
+      cgpaScale?: number | null;
+      preferredLocations?: string[];
+      targetRoles?: string[];
+      openToUnpaid?: boolean;
+    },
+  ) => request<{ profile: UserProfileRecord }>('/api/v1/profile', { method: 'PUT', token, body }),
+
+  listResumes: (token: string) => request<{ items: ResumeSummary[] }>('/api/v1/resumes', { token }),
+
+  getResume: (token: string, id: string) =>
+    request<{ resume: ResumeDetail }>(`/api/v1/resumes/${id}`, { token }),
+
+  createResume: (token: string, body: { name: string; contentTex: string; isDefault?: boolean }) =>
+    request<{ resume: ResumeDetail }>('/api/v1/resumes', { method: 'POST', token, body }),
+
+  updateResume: (
+    token: string,
+    id: string,
+    body: { name?: string; contentTex?: string; isDefault?: boolean },
+  ) => request<{ resume: ResumeDetail }>(`/api/v1/resumes/${id}`, { method: 'PATCH', token, body }),
+
+  deleteResume: (token: string, id: string) =>
+    request<void>(`/api/v1/resumes/${id}`, { method: 'DELETE', token }),
+
+  previewResumeLatex: (token: string, contentTex: string) =>
+    request<{ parsed: ParsedLatexResume }>('/api/v1/resumes/preview', {
+      method: 'POST',
+      token,
+      body: { contentTex },
+    }),
+
+  listJobs: (token: string, status?: JobStatus) => {
+    const qs = status ? `?status=${encodeURIComponent(status)}` : '';
+    return request<{
+      items: JobWithFitSummary[];
+      extractor: { llmAvailable: boolean; llmProvider: string };
+    }>(`/api/v1/jobs${qs}`, { token });
+  },
+
+  analyzeJob: (
+    token: string,
+    body: {
+      clusterId?: string | null;
+      url?: string | null;
+      rawText?: string | null;
+      title?: string | null;
+      company?: string | null;
+      useLlm?: boolean;
+      resumeId?: string | null;
+    },
+  ) => request<{ report: JobMatchReport }>('/api/v1/jobs/analyze', { method: 'POST', token, body }),
+
+  getJobMatch: (token: string, id: string, resumeId?: string) => {
+    const qs = resumeId ? `?resumeId=${encodeURIComponent(resumeId)}` : '';
+    return request<{ report: JobMatchReport }>(`/api/v1/jobs/${id}/match${qs}`, { token });
+  },
+
+  updateJob: (
+    token: string,
+    id: string,
+    body: {
+      status?: JobStatus;
+      notes?: string | null;
+      applyUrl?: string | null;
+      roleTitle?: string;
+      company?: string | null;
+      location?: string | null;
+      eligibleBatches?: number[];
+      requiredSkills?: string[];
+      preferredSkills?: string[];
+    },
+  ) => request<{ report: JobMatchReport }>(`/api/v1/jobs/${id}`, { method: 'PATCH', token, body }),
+
+  deleteJob: (token: string, id: string) =>
+    request<void>(`/api/v1/jobs/${id}`, { method: 'DELETE', token }),
 };

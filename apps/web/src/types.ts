@@ -122,3 +122,144 @@ export type WsRealtimeEvent =
       readonly cluster: { readonly id: string; readonly canonicalTitle: string };
       readonly isNew: boolean;
     };
+
+export type JobStatus = 'SAVED' | 'APPLIED' | 'SKIPPED';
+export type JobType = 'INTERNSHIP' | 'FULL_TIME' | 'PART_TIME' | 'CONTRACT' | 'UNKNOWN';
+export type WorkMode = 'REMOTE' | 'HYBRID' | 'ONSITE' | 'UNKNOWN';
+export type ExtractorSource = 'HEURISTIC' | 'LLM' | 'HYBRID';
+export type FitVerdict = 'GOOD_FIT' | 'PARTIAL_FIT' | 'NOT_ELIGIBLE' | 'NEEDS_PROFILE';
+export type FitCheckStatus = 'pass' | 'warn' | 'fail' | 'info';
+
+export interface UserProfileRecord {
+  readonly id: string;
+  readonly userId: string;
+  readonly gradYear: number | null;
+  readonly degree: string | null;
+  readonly branch: string | null;
+  readonly cgpa: number | null;
+  readonly cgpaScale: number | null;
+  readonly preferredLocations: readonly string[];
+  readonly targetRoles: readonly string[];
+  readonly openToUnpaid: boolean;
+  readonly updatedAt: string;
+}
+
+export interface ParsedResumeSection {
+  readonly heading: string;
+  readonly kind: string;
+  readonly text: string;
+}
+
+export interface ParsedLatexResume {
+  readonly plainText: string;
+  readonly sections: readonly ParsedResumeSection[];
+  readonly warnings: readonly string[];
+  readonly hasDocumentEnv: boolean;
+}
+
+export interface ResumeSummary {
+  readonly id: string;
+  readonly userId: string;
+  readonly name: string;
+  readonly isDefault: boolean;
+  readonly sectionCount: number;
+  readonly charCount: number;
+  readonly warningCount: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface ResumeDetail extends ResumeSummary {
+  readonly contentTex: string;
+  readonly parsed: ParsedLatexResume;
+}
+
+export interface JobOpeningRecord {
+  readonly id: string;
+  readonly clusterId: string | null;
+  readonly sourceUrl: string | null;
+  readonly applyUrl: string | null;
+  readonly roleTitle: string;
+  readonly company: string | null;
+  readonly jobType: JobType;
+  readonly workMode: WorkMode;
+  readonly location: string | null;
+  readonly eligibleBatches: readonly number[];
+  readonly degreeHints: readonly string[];
+  readonly minCgpa: number | null;
+  readonly cgpaScale: number | null;
+  readonly compensation: string | null;
+  readonly isUnpaid: boolean;
+  readonly duration: string | null;
+  readonly deadline: string | null;
+  readonly requiredSkills: readonly string[];
+  readonly preferredSkills: readonly string[];
+  readonly summaryBullets: readonly string[];
+  readonly rawText: string;
+  readonly extractorSource: ExtractorSource;
+  readonly fetchWarning: string | null;
+  readonly status: JobStatus;
+  readonly notes: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface ResumeScoreSummary {
+  readonly resumeId: string;
+  readonly name: string;
+  readonly isDefault: boolean;
+  readonly coveragePct: number;
+  readonly matchedCount: number;
+  readonly totalCount: number;
+}
+
+export interface JobWithFitSummary extends JobOpeningRecord {
+  readonly fitVerdict: FitVerdict;
+  readonly bestResume: ResumeScoreSummary | null;
+}
+
+export interface FitCheckItem {
+  readonly field: string;
+  readonly status: FitCheckStatus;
+  readonly message: string;
+}
+
+export interface MatchedKeyword {
+  readonly keyword: string;
+  readonly importance: 'required' | 'preferred';
+  readonly sections: readonly string[];
+}
+
+export interface MissingKeyword {
+  readonly keyword: string;
+  readonly importance: 'required' | 'preferred';
+  readonly suggestedSection: string;
+  readonly suggestion: string;
+}
+
+export interface ResumeFitAnalysis {
+  readonly coveragePct: number;
+  readonly matchedRequiredCount: number;
+  readonly totalRequiredCount: number;
+  readonly matchedPreferredCount: number;
+  readonly totalPreferredCount: number;
+  readonly matchedKeywords: readonly MatchedKeyword[];
+  readonly missingKeywords: readonly MissingKeyword[];
+  readonly suggestedLatexSnippet: string | null;
+  readonly parseWarnings: readonly string[];
+}
+
+export interface JobMatchReport {
+  readonly job: JobOpeningRecord;
+  readonly fitVerdict: FitVerdict;
+  readonly fitChecks: readonly FitCheckItem[];
+  readonly selectedResume: {
+    readonly id: string;
+    readonly name: string;
+    readonly isDefault: boolean;
+  } | null;
+  readonly resumeAnalysis: ResumeFitAnalysis | null;
+  readonly resumeScores: readonly ResumeScoreSummary[];
+  readonly llmAvailable: boolean;
+  readonly llmProvider: string;
+}
