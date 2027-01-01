@@ -3,6 +3,8 @@ import type { ClusterDetail } from '../types';
 interface ClusterCardProps {
   cluster: ClusterDetail;
   onInspect: (cluster: ClusterDetail) => void;
+  onCheckFit?: (cluster: ClusterDetail) => void;
+  checkingFit?: boolean;
 }
 
 export function formatRelativeTime(iso: string): string {
@@ -15,7 +17,7 @@ export function formatRelativeTime(iso: string): string {
   return `${days}d ago`;
 }
 
-export function ClusterCard({ cluster, onInspect }: ClusterCardProps) {
+export function ClusterCard({ cluster, onInspect, onCheckFit, checkingFit }: ClusterCardProps) {
   const uniqueSourceNames = Array.from(
     new Set(cluster.articles.map((a) => a.sourceName ?? 'Source')),
   );
@@ -50,17 +52,30 @@ export function ClusterCard({ cluster, onInspect }: ClusterCardProps) {
           )}
         </div>
 
-        {isMerged && (
-          <button
-            type="button"
-            className="cluster-trigger"
-            onClick={() => onInspect(cluster)}
-            title="View merged posts in this cluster"
-          >
-            {cluster.articleCount} merged
-            {cluster.sourceCount > 1 ? ` · ${cluster.sourceCount} sources` : ''}
-          </button>
-        )}
+        <div className="row" style={{ gap: '0.75rem', flexWrap: 'nowrap' }}>
+          {isMerged && (
+            <button
+              type="button"
+              className="cluster-trigger"
+              onClick={() => onInspect(cluster)}
+              title="View merged posts in this cluster"
+            >
+              {cluster.articleCount} merged
+              {cluster.sourceCount > 1 ? ` · ${cluster.sourceCount} sources` : ''}
+            </button>
+          )}
+          {onCheckFit && (
+            <button
+              type="button"
+              className="cluster-trigger"
+              disabled={checkingFit}
+              onClick={() => onCheckFit(cluster)}
+              title="Extract JD details and check your LaTeX resume fit"
+            >
+              {checkingFit ? 'Checking...' : 'Check fit'}
+            </button>
+          )}
+        </div>
       </div>
     </article>
   );

@@ -1,22 +1,39 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, LogOut, Newspaper, RefreshCw, SlidersHorizontal } from 'lucide-react';
+import {
+  Bell,
+  Briefcase,
+  FileText,
+  LogOut,
+  Newspaper,
+  Plus,
+  RefreshCw,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { api, ApiError, buildWebSocketUrl } from './api/client';
 import { loadStarterWorkspace } from './api/starterPreset';
 import { formatPollSummary } from './utils/formatters';
 import { AlertsDrawer } from './components/AlertsDrawer';
 import { AuthPanel } from './components/AuthPanel';
+import { CheckJdModal } from './components/CheckJdModal';
 import { ClusterCard } from './components/ClusterCard';
 import { ClusterDetailModal } from './components/ClusterDetailModal';
+import { JobDetailModal } from './components/JobDetailModal';
+import { JobsPanel } from './components/JobsPanel';
 import { ManagePanel } from './components/ManagePanel';
+import { ResumePanel } from './components/ResumePanel';
 import type {
   AlertHitRecord,
   AuthResponse,
   ClusterDetail,
+  JobMatchReport,
+  JobWithFitSummary,
   SafeUser,
   SourceRecord,
   WatchlistRecord,
   WsRealtimeEvent,
 } from './types';
+
+type AppView = 'feed' | 'jobs' | 'resume' | 'manage';
 
 const TOKEN_STORAGE_KEY = 'lookout_access_token';
 const FEED_PAGE_SIZE = 20;
@@ -29,12 +46,30 @@ function readInitialWatchlistId(): string {
   }
 }
 
+function readInitialView(): AppView {
+  try {
+    const raw = new URLSearchParams(window.location.search).get('view');
+    if (raw === 'jobs' || raw === 'resume' || raw === 'manage') return raw;
+    return 'feed';
+  } catch {
+    return 'feed';
+  }
+}
+
+function readInitialJobId(): string | null {
+  try {
+    return new URLSearchParams(window.location.search).get('job');
+  } catch {
+    return null;
+  }
+}
+
 export function App() {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_STORAGE_KEY));
   const [user, setUser] = useState<SafeUser | null>(null);
   const [booting, setBooting] = useState<boolean>(Boolean(token));
 
-  const [view, setView] = useState<'feed' | 'manage'>('feed');
+  const [view, setView] = useState<AppView>(readInitialView);
   const [sources, setSources] = useState<SourceRecord[]>([]);
   const [watchlists, setWatchlists] = useState<WatchlistRecord[]>([]);
   const [activeWatchlistId, setActiveWatchlistId] = useState<string>(readInitialWatchlistId);
@@ -46,6 +81,13 @@ export function App() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [selectedCluster, setSelectedCluster] = useState<ClusterDetail | null>(null);
 
+  const [jobs, setJobs] = useState<JobWithFitSummary[]>([]);
+  const [jobsLoading, setJobsLoading] = useState(false);
+  const [extractorInfo, setExtractorInfo] = useState({ llmAvailable: false, llmProvider: 'none' });
+  const [checkJdOpen, setCheckJdOpen] = useState(false);
+  const [activeJobReport, setActiveJobReport] = useState<JobMatchReport | null>(null);
+  const [checkingClusterId, setCheckingClusterId] = useState<string | null>(null);
+
   const [alerts, setAlerts] = useState<AlertHitRecord[]>([]);
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [wsConnected, setWsConnected] = useState(false);
@@ -56,14 +98,15 @@ export function App() {
 
   // Lock background scroll while a drawer or bottom-sheet modal is open
   useEffect(() => {
-    const hasOverlay = alertsOpen || Boolean(selectedCluster);
+    const hasOverlay =
+      alertsOpen || Boolean(selectedCluster) || checkJdOpen || Boolean(activeJobReport);
     if (!hasOverlay) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = prevOverflow;
     };
-  }, [alertsOpen, selectedCluster]);
+  }, [alertsOpen, selectedCluster, checkJdOpen, activeJobReport]);
 
   // Auto-dismiss quiet status notices after 4.5s
   useEffect(() => {
@@ -72,17 +115,27 @@ export function App() {
     return () => clearTimeout(timer);
   }, [noticeMsg]);
 
-  // Keep active watchlist synced in URL query string for bookmarking/refresh
+  // Keep active view, watchlist, and open job synced in URL query string
   useEffect(() => {
     if (!user) return;
     const url = new URL(window.location.href);
+    if (view !== 'feed') {
+      url.searchParams.set('view', view);
+    } else {
+      url.searchParams.delete('view');
+    }
     if (activeWatchlistId) {
       url.searchParams.set('watchlist', activeWatchlistId);
     } else {
       url.searchParams.delete('watchlist');
     }
+    if (activeJobReport?.job.id) {
+      url.searchParams.set('job', activeJobReport.job.id);
+    } else {
+      url.searchParams.delete('job');
+    }
     window.history.replaceState(null, '', url.toString());
-  }, [activeWatchlistId, user]);
+  }, [view, activeWatchlistId, activeJobReport, user]);
 
   const refreshFeedOnly = useCallback(
     async (authToken: string, wlId: string, q: string, sort: 'rank' | 'recent') => {
@@ -99,17 +152,43 @@ export function App() {
     [],
   );
 
+  const refreshJobs = useCallback(async (authToken: string) => {
+    setJobsLoading(true);
+    try {
+      const res = await api.listJobs(authToken);
+      setJobs(res.items);
+      setExtractorInfo(res.extractor);
+    } finally {
+      setJobsLoading(false);
+    }
+  }, []);
+
   const loadWorkspaceData = useCallback(async (authToken: string) => {
-    const [srcRes, wlRes, alertRes] = await Promise.all([
+    const [srcRes, wlRes, alertRes, jobsRes] = await Promise.all([
       api.listSources(authToken),
       api.listWatchlists(authToken),
       api.listAlerts(authToken),
+      api.listJobs(authToken).catch(() => null),
     ]);
     setSources(srcRes.items);
     setWatchlists(wlRes.items);
     setAlerts(alertRes.items);
+    if (jobsRes) {
+      setJobs(jobsRes.items);
+      setExtractorInfo(jobsRes.extractor);
+    }
     setActiveWatchlistId((prev) => (prev && !wlRes.items.some((w) => w.id === prev) ? '' : prev));
   }, []);
+
+  useEffect(() => {
+    if (!token || !user) return;
+    const initialJobId = readInitialJobId();
+    if (!initialJobId) return;
+    void api
+      .getJobMatch(token, initialJobId)
+      .then((res) => setActiveJobReport(res.report))
+      .catch(() => {});
+  }, [token, user]);
 
   useEffect(() => {
     if (!token) {
@@ -227,16 +306,49 @@ export function App() {
     setSources([]);
     setWatchlists([]);
     setClusters([]);
+    setJobs([]);
     setAlerts([]);
     setActiveWatchlistId('');
     setAlertsOpen(false);
     setSelectedCluster(null);
+    setCheckJdOpen(false);
+    setActiveJobReport(null);
     setWsConnected(false);
   };
 
-  const handleNavigate = (nextView: 'feed' | 'manage') => {
+  const handleNavigate = (nextView: AppView) => {
     setAlertsOpen(false);
     setView(nextView);
+  };
+
+  const handleCheckClusterFit = async (cluster: ClusterDetail) => {
+    if (!token) return;
+    setCheckingClusterId(cluster.id);
+    setErrorMsg(null);
+    try {
+      const res = await api.analyzeJob(token, {
+        clusterId: cluster.id,
+        url: cluster.canonicalUrl,
+        title: cluster.canonicalTitle,
+      });
+      setActiveJobReport(res.report);
+      await refreshJobs(token);
+    } catch (err) {
+      setErrorMsg(err instanceof ApiError ? err.message : 'Could not analyze job');
+    } finally {
+      setCheckingClusterId(null);
+    }
+  };
+
+  const handleOpenSavedJob = async (jobId: string) => {
+    if (!token) return;
+    setErrorMsg(null);
+    try {
+      const res = await api.getJobMatch(token, jobId);
+      setActiveJobReport(res.report);
+    } catch (err) {
+      setErrorMsg(err instanceof ApiError ? err.message : 'Could not load job analysis');
+    }
   };
 
   const handleLoadStarter = async () => {
@@ -387,6 +499,20 @@ export function App() {
               </button>
               <button
                 type="button"
+                className={`nav-link ${view === 'jobs' ? 'active' : ''}`}
+                onClick={() => handleNavigate('jobs')}
+              >
+                Jobs
+              </button>
+              <button
+                type="button"
+                className={`nav-link ${view === 'resume' ? 'active' : ''}`}
+                onClick={() => handleNavigate('resume')}
+              >
+                Resume
+              </button>
+              <button
+                type="button"
                 className={`nav-link ${view === 'manage' ? 'active' : ''}`}
                 onClick={() => handleNavigate('manage')}
               >
@@ -518,6 +644,15 @@ export function App() {
                     <RefreshCw size={13} />
                     {busyAction === 'poll' ? 'Refreshing...' : 'Refresh'}
                   </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => setCheckJdOpen(true)}
+                    title="Paste any job link or JD text"
+                  >
+                    <Plus size={13} />
+                    Check JD
+                  </button>
                 </div>
               </div>
             )}
@@ -532,7 +667,7 @@ export function App() {
                   </h2>
                   <p style={{ margin: 0, fontSize: '0.88rem' }}>
                     {sources.length === 0
-                      ? 'Load starter feeds across Lobsters, Hacker News, and GitHub, or add your own.'
+                      ? 'Load starter feeds across Lobsters, Hacker News, and GitHub, or paste any job description to check fit.'
                       : 'Try clearing your search or refreshing your feeds.'}
                   </p>
                 </div>
@@ -544,6 +679,13 @@ export function App() {
                     onClick={() => void handleLoadStarter()}
                   >
                     {busyAction === 'starter' ? 'Loading feeds...' : 'Load starter feeds'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={() => setCheckJdOpen(true)}
+                  >
+                    Check a JD
                   </button>
                   <button
                     type="button"
@@ -562,6 +704,8 @@ export function App() {
                       key={cluster.id}
                       cluster={cluster}
                       onInspect={(c) => setSelectedCluster(c)}
+                      onCheckFit={(c) => void handleCheckClusterFit(c)}
+                      checkingFit={checkingClusterId === cluster.id}
                     />
                   ))}
                 </div>
@@ -582,6 +726,24 @@ export function App() {
               </>
             )}
           </>
+        ) : view === 'jobs' ? (
+          <JobsPanel
+            token={token}
+            jobs={jobs}
+            loading={jobsLoading}
+            onOpenCheckJd={() => setCheckJdOpen(true)}
+            onOpenJob={(id) => void handleOpenSavedJob(id)}
+            onChanged={() => refreshJobs(token)}
+            onError={handleError}
+            onNotice={handleNotice}
+          />
+        ) : view === 'resume' ? (
+          <ResumePanel
+            token={token}
+            onChanged={() => refreshJobs(token)}
+            onError={handleError}
+            onNotice={handleNotice}
+          />
         ) : (
           <ManagePanel
             token={token}
@@ -604,6 +766,26 @@ export function App() {
         >
           <Newspaper size={18} strokeWidth={1.75} aria-hidden="true" />
           <span>Feed</span>
+        </button>
+
+        <button
+          type="button"
+          className={`mobile-nav-item ${view === 'jobs' && !alertsOpen ? 'active' : ''}`}
+          aria-current={view === 'jobs' && !alertsOpen ? 'page' : undefined}
+          onClick={() => handleNavigate('jobs')}
+        >
+          <Briefcase size={18} strokeWidth={1.75} aria-hidden="true" />
+          <span>Jobs</span>
+        </button>
+
+        <button
+          type="button"
+          className={`mobile-nav-item ${view === 'resume' && !alertsOpen ? 'active' : ''}`}
+          aria-current={view === 'resume' && !alertsOpen ? 'page' : undefined}
+          onClick={() => handleNavigate('resume')}
+        >
+          <FileText size={18} strokeWidth={1.75} aria-hidden="true" />
+          <span>Resume</span>
         </button>
 
         <button
@@ -652,6 +834,40 @@ export function App() {
       />
 
       <ClusterDetailModal cluster={selectedCluster} onClose={() => setSelectedCluster(null)} />
+
+      <CheckJdModal
+        open={checkJdOpen}
+        token={token}
+        llmAvailable={extractorInfo.llmAvailable}
+        llmProvider={extractorInfo.llmProvider}
+        onClose={() => setCheckJdOpen(false)}
+        onAnalyzed={(report) => {
+          setCheckJdOpen(false);
+          setActiveJobReport(report);
+          void refreshJobs(token);
+        }}
+        onError={handleError}
+      />
+
+      <JobDetailModal
+        token={token}
+        report={activeJobReport}
+        onClose={() => setActiveJobReport(null)}
+        onUpdated={(next) => {
+          setActiveJobReport(next);
+          void refreshJobs(token);
+        }}
+        onDeleted={() => {
+          setActiveJobReport(null);
+          void refreshJobs(token);
+        }}
+        onOpenResume={() => {
+          setActiveJobReport(null);
+          handleNavigate('resume');
+        }}
+        onError={handleError}
+        onNotice={handleNotice}
+      />
     </div>
   );
 }
