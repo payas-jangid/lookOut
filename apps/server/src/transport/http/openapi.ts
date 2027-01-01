@@ -272,5 +272,122 @@ export const openApiSpec = {
         responses: { '200': { description: 'Count of alerts marked read' } },
       },
     },
+    '/api/v1/profile': {
+      get: {
+        tags: ['Jobs & Resumes'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Get user eligibility profile (batch, degree, preferences)',
+        responses: { '200': { description: 'User profile or null' } },
+      },
+      put: {
+        tags: ['Jobs & Resumes'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Create or update user eligibility profile',
+        responses: { '200': { description: 'Saved user profile' } },
+      },
+    },
+    '/api/v1/resumes': {
+      get: {
+        tags: ['Jobs & Resumes'],
+        security: [{ bearerAuth: [] }],
+        summary: 'List saved LaTeX resumes',
+        responses: { '200': { description: 'Resume summaries' } },
+      },
+      post: {
+        tags: ['Jobs & Resumes'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Create a named LaTeX resume version',
+        responses: { '201': { description: 'Created resume with parsed preview' } },
+      },
+    },
+    '/api/v1/resumes/preview': {
+      post: {
+        tags: ['Jobs & Resumes'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Parse raw LaTeX resume text and return sections and ATS warnings',
+        responses: { '200': { description: 'Parsed LaTeX preview' } },
+      },
+    },
+    '/api/v1/resumes/{id}': {
+      get: {
+        tags: ['Jobs & Resumes'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Get a saved LaTeX resume and its parsed sections',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: 'Resume detail' }, '404': { description: 'Not found' } },
+      },
+      patch: {
+        tags: ['Jobs & Resumes'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Update a saved LaTeX resume or mark it as default',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: 'Updated resume' },
+          '404': { description: 'Not found' },
+        },
+      },
+      delete: {
+        tags: ['Jobs & Resumes'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Delete a saved LaTeX resume',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '204': { description: 'Deleted' }, '404': { description: 'Not found' } },
+      },
+    },
+    '/api/v1/jobs': {
+      get: {
+        tags: ['Jobs & Resumes'],
+        security: [{ bearerAuth: [] }],
+        summary: 'List saved/checked job openings with fit verdicts and best resume score',
+        responses: { '200': { description: 'Saved jobs list and LLM extractor availability' } },
+      },
+    },
+    '/api/v1/jobs/analyze': {
+      post: {
+        tags: ['Jobs & Resumes'],
+        security: [{ bearerAuth: [] }],
+        summary:
+          'Extract JD details (zero-LLM heuristic + optional LLM), save job, and score against profile and LaTeX resumes',
+        responses: { '201': { description: 'Job match report' } },
+      },
+    },
+    '/api/v1/jobs/{id}': {
+      get: {
+        tags: ['Jobs & Resumes'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Get saved job details and resume fit report',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: {
+          '200': { description: 'Job match report' },
+          '404': { description: 'Not found' },
+        },
+      },
+      patch: {
+        tags: ['Jobs & Resumes'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Update saved job status, notes, apply link, or extracted fields',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: 'Updated job match report' } },
+      },
+      delete: {
+        tags: ['Jobs & Resumes'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Delete a saved job opening',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '204': { description: 'Deleted' } },
+      },
+    },
+    '/api/v1/jobs/{id}/match': {
+      get: {
+        tags: ['Jobs & Resumes'],
+        security: [{ bearerAuth: [] }],
+        summary: 'Evaluate a saved job against a specific LaTeX resume version',
+        parameters: [
+          { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+          { name: 'resumeId', in: 'query', required: false, schema: { type: 'string' } },
+        ],
+        responses: { '200': { description: 'Job match report' } },
+      },
+    },
   },
 } as const;

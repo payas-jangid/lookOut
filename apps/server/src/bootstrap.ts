@@ -7,10 +7,13 @@ import type {
   CachePort,
   ClusterRepositoryPort,
   IngestionQueuePort,
+  JobOpeningRepositoryPort,
+  LatexResumeRepositoryPort,
   RateLimiterPort,
   ReadinessProbePort,
   RealtimeEventBusPort,
   SourceRepositoryPort,
+  UserProfileRepositoryPort,
   UserRepositoryPort,
   WatchlistRepositoryPort,
 } from './application/ports/index.js';
@@ -18,7 +21,10 @@ import { AlertRuleService } from './application/useCases/alertRuleService.js';
 import { AuthService } from './application/useCases/authService.js';
 import { FeedService } from './application/useCases/feedService.js';
 import { IngestService } from './application/useCases/ingestService.js';
+import { JobService } from './application/useCases/jobService.js';
 import { PollSourceService } from './application/useCases/pollSourceService.js';
+import { ProfileService } from './application/useCases/profileService.js';
+import { ResumeService } from './application/useCases/resumeService.js';
 import { SourceService } from './application/useCases/sourceService.js';
 import { WatchlistService } from './application/useCases/watchlistService.js';
 import { JwtTokenService } from './infrastructure/auth/jwtTokenService.js';
@@ -30,9 +36,16 @@ import { FeedAdapterRegistry } from './infrastructure/feeds/feedRegistry.js';
 import { InMemoryDependencyProbe } from './infrastructure/health/inMemoryProbe.js';
 import { PostgresReadinessProbe } from './infrastructure/health/postgresProbe.js';
 import { RedisReadinessProbe } from './infrastructure/health/redisProbe.js';
+import { SafeJobPageFetcher } from './infrastructure/jobs/jobPageFetcher.js';
+import { OptionalLlmJdExtractor } from './infrastructure/jobs/optionalLlmExtractor.js';
 import { ShutdownCoordinator } from './infrastructure/lifecycle/shutdownCoordinator.js';
 import { PinoLoggerAdapter, createPinoInstance } from './infrastructure/logger/pinoLogger.js';
 import { InMemoryMetricsRegistry } from './infrastructure/metrics/inMemoryMetrics.js';
+import {
+  InMemoryJobOpeningRepository,
+  InMemoryLatexResumeRepository,
+  InMemoryUserProfileRepository,
+} from './infrastructure/persistence/inMemory/inMemoryJobRepositories.js';
 import {
   InMemoryAlertHitRepository,
   InMemoryAlertRuleRepository,
@@ -42,6 +55,11 @@ import {
   InMemoryUserRepository,
   InMemoryWatchlistRepository,
 } from './infrastructure/persistence/inMemory/inMemoryRepositories.js';
+import {
+  PrismaJobOpeningRepository,
+  PrismaLatexResumeRepository,
+  PrismaUserProfileRepository,
+} from './infrastructure/persistence/prisma/prismaJobRepositories.js';
 import {
   PrismaAlertHitRepository,
   PrismaAlertRuleRepository,
@@ -86,6 +104,9 @@ export async function startServer(overrides: StartServerOverrides = {}): Promise
   let ruleRepo: AlertRuleRepositoryPort;
   let clusterRepo: ClusterRepositoryPort;
   let alertHitRepo: AlertHitRepositoryPort;
+  let profileRepo: UserProfileRepositoryPort;
+  let resumeRepo: LatexResumeRepositoryPort;
+  let jobRepo: JobOpeningRepositoryPort;
   let cache: CachePort;
   let rateLimiter: RateLimiterPort;
   let eventBus: RealtimeEventBusPort;
@@ -101,6 +122,9 @@ export async function startServer(overrides: StartServerOverrides = {}): Promise
     ruleRepo = new InMemoryAlertRuleRepository(state);
     clusterRepo = new InMemoryClusterRepository(state);
     alertHitRepo = new InMemoryAlertHitRepository(state);
+    profileRepo = new InMemoryUserProfileRepository(state);
+    resumeRepo = new InMemoryLatexResumeRepository(state);
+    jobRepo = new InMemoryJobOpeningRepository(state);
     cache = new InMemoryCacheAdapter();
     rateLimiter = new InMemorySlidingWindowRateLimiter();
     eventBus = new InMemoryEventBus();
@@ -129,6 +153,9 @@ export async function startServer(overrides: StartServerOverrides = {}): Promise
     ruleRepo = new PrismaAlertRuleRepository(prisma);
     clusterRepo = new PrismaClusterRepository(prisma);
     alertHitRepo = new PrismaAlertHitRepository(prisma);
+    profileRepo = new PrismaUserProfileRepository(prisma);
+    resumeRepo = new PrismaLatexResumeRepository(prisma);
+    jobRepo = new PrismaJobOpeningRepository(prisma);
     cache = new RedisCacheAdapter(redis, logger);
     rateLimiter = new RedisSlidingWindowRateLimiter(redis, logger);
 
@@ -163,6 +190,24 @@ export async function startServer(overrides: StartServerOverrides = {}): Promise
     metrics,
   );
   const pollSourceService = new PollSourceService(sourceRepo, feedRegistry, ingestService, logger);
+  const profileService = new ProfileService(profileRepo);
+  const resumeService = new ResumeService(resumeRepo);
+  const jobPageFetcher = new SafeJobPageFetcher();
+  const llmExtractor = new OptionalLlmJdExtractor({
+    provider: config.LLM_PROVIDER,
+    apiKey: config.LLM_API_KEY,
+    model: config.LLM_MODEL,
+    baseUrl: config.LLM_BASE_URL,
+  });
+  const jobService = new JobService(
+    jobRepo,
+    profileRepo,
+    resumeRepo,
+    clusterRepo,
+    jobPageFetcher,
+    llmExtractor,
+    logger,
+  );
 
   let pollQueue: IngestionQueuePort;
   let pollScheduler: PollScheduler;
@@ -206,6 +251,9 @@ export async function startServer(overrides: StartServerOverrides = {}): Promise
       ingestService,
       feedService: new FeedService(clusterRepo, watchlistRepo, alertHitRepo, cache),
       pollSourceService,
+      profileService,
+      resumeService,
+      jobService,
     },
   });
 

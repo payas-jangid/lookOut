@@ -13,7 +13,10 @@ import type { AlertRuleService } from '../../application/useCases/alertRuleServi
 import type { AuthService } from '../../application/useCases/authService.js';
 import type { FeedService } from '../../application/useCases/feedService.js';
 import type { IngestService } from '../../application/useCases/ingestService.js';
+import type { JobService } from '../../application/useCases/jobService.js';
 import type { PollSourceService } from '../../application/useCases/pollSourceService.js';
+import type { ProfileService } from '../../application/useCases/profileService.js';
+import type { ResumeService } from '../../application/useCases/resumeService.js';
 import type { SourceService } from '../../application/useCases/sourceService.js';
 import type { WatchlistService } from '../../application/useCases/watchlistService.js';
 import { createAuthMiddleware } from './middleware/authMiddleware.js';
@@ -24,6 +27,7 @@ import { openApiSpec } from './openapi.js';
 import { createAuthRouter } from './routes/authRoutes.js';
 import { createFeedRouter } from './routes/feedRoutes.js';
 import { createHealthRouter } from './routes/healthRoutes.js';
+import { createJobRouter } from './routes/jobRoutes.js';
 import { createSourceRouter } from './routes/sourceRoutes.js';
 import { createWatchlistRouter } from './routes/watchlistRoutes.js';
 
@@ -36,6 +40,9 @@ export interface ApiServices {
   readonly ingestService: IngestService;
   readonly feedService: FeedService;
   readonly pollSourceService?: PollSourceService;
+  readonly profileService?: ProfileService;
+  readonly resumeService?: ResumeService;
+  readonly jobService?: JobService;
 }
 
 export interface RateLimitConfig {
@@ -180,11 +187,18 @@ export function createApp(deps: CreateAppDeps): Express {
     if (ingestLimit) {
       authed.post('/ingest/batch', ingestLimit);
       authed.post('/sources/:id/poll', ingestLimit);
+      authed.post('/jobs/analyze', ingestLimit);
     }
 
     authed.use('/sources', createSourceRouter(deps.api.sourceService, deps.api.pollSourceService));
     authed.use('/', createWatchlistRouter(deps.api.watchlistService, deps.api.alertRuleService));
     authed.use('/', createFeedRouter(deps.api.feedService, deps.api.ingestService));
+    if (deps.api.profileService && deps.api.resumeService && deps.api.jobService) {
+      authed.use(
+        '/',
+        createJobRouter(deps.api.profileService, deps.api.resumeService, deps.api.jobService),
+      );
+    }
 
     v1.use('/', authed);
     app.use('/api/v1', v1);

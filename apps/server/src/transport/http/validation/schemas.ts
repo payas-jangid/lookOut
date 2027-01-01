@@ -103,3 +103,58 @@ export const alertsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional(),
   offset: z.coerce.number().int().min(0).optional(),
 });
+
+export const upsertProfileSchema = z.object({
+  gradYear: z.number().int().min(2020).max(2035).nullable().optional(),
+  degree: z.string().max(80).nullable().optional(),
+  branch: z.string().max(80).nullable().optional(),
+  cgpa: z.number().min(0).max(10).nullable().optional(),
+  cgpaScale: z.number().min(4).max(10).nullable().optional(),
+  preferredLocations: z.array(z.string().min(1).max(60)).max(20).optional(),
+  targetRoles: z.array(z.string().min(1).max(60)).max(20).optional(),
+  openToUnpaid: z.boolean().optional(),
+});
+
+export const createResumeSchema = z.object({
+  name: z.string().min(1).max(80),
+  contentTex: z.string().min(1).max(150_000),
+  isDefault: z.boolean().optional(),
+});
+
+export const updateResumeSchema = z.object({
+  name: z.string().min(1).max(80).optional(),
+  contentTex: z.string().min(1).max(150_000).optional(),
+  isDefault: z.boolean().optional(),
+});
+
+export const previewResumeSchema = z.object({
+  contentTex: z.string().min(1).max(150_000),
+});
+
+export const jobStatusSchema = z.enum(['SAVED', 'APPLIED', 'SKIPPED']);
+
+export const analyzeJobSchema = z.object({
+  clusterId: z.string().min(1).nullable().optional(),
+  url: z.string().url().nullable().optional(),
+  rawText: z.string().max(50_000).nullable().optional(),
+  title: z.string().max(200).nullable().optional(),
+  company: z.string().max(120).nullable().optional(),
+  useLlm: z.boolean().optional(),
+  resumeId: z.string().min(1).nullable().optional(),
+});
+
+export const listJobsQuerySchema = z.object({
+  status: jobStatusSchema.optional(),
+});
+
+export const updateJobSchema = z.object({
+  status: jobStatusSchema.optional(),
+  notes: z.string().max(2000).nullable().optional(),
+  applyUrl: z.string().url().nullable().optional(),
+  roleTitle: z.string().min(1).max(160).optional(),
+  company: z.string().max(120).nullable().optional(),
+  location: z.string().max(120).nullable().optional(),
+  eligibleBatches: z.array(z.number().int().min(2020).max(2035)).max(10).optional(),
+  requiredSkills: z.array(z.string().min(1).max(60)).max(50).optional(),
+  preferredSkills: z.array(z.string().min(1).max(60)).max(50).optional(),
+});
