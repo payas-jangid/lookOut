@@ -47,3 +47,36 @@ export {
 } from './ranker.js';
 export { AhoCorasick, type AhoCorasickMatch } from './ahoCorasick.js';
 export { AlertRuleEngine, type AlertRuleMatch, type AlertRuleSpec } from './alertRules.js';
+export {
+  SKILL_CATALOG,
+  extractSkillsFromText,
+  findTargetSkillsInText,
+  normalizeSkillName,
+  type SkillDefinition,
+} from './skillCatalog.js';
+export {
+  parseLatexResume,
+  type ParsedLatexResume,
+  type ParsedResumeSection,
+  type ResumeSectionKind,
+} from './latexParser.js';
+export {
+  extractJobDetailsHeuristic,
+  mergeJobDetails,
+  type ExtractJobInput,
+  type JobType,
+  type StructuredJobDetails,
+  type WorkMode,
+} from './jdExtractor.js';
+export {
+  analyzeResumeAgainstJob,
+  evaluateJobFit,
+  type FitCheckItem,
+  type FitCheckStatus,
+  type FitVerdict,
+  type JobFitEvaluation,
+  type MatchedKeyword,
+  type MissingKeyword,
+  type ResumeFitAnalysis,
+  type UserProfileFacts,
+} from './fitScorer.js';
