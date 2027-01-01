@@ -22,6 +22,19 @@ const envSchema = z
     RATE_LIMIT_WINDOW_SEC: z.coerce.number().int().min(1).max(3600).default(60),
     RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().min(1).max(100_000).default(120),
     RATE_LIMIT_INGEST_MAX: z.coerce.number().int().min(1).max(50_000).default(30),
+    LLM_PROVIDER: z.enum(['none', 'openai_compatible', 'gemini']).default('none'),
+    LLM_API_KEY: z.preprocess(
+      (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+      z.string().optional(),
+    ),
+    LLM_MODEL: z.preprocess(
+      (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+      z.string().optional(),
+    ),
+    LLM_BASE_URL: z.preprocess(
+      (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+      z.string().url().optional(),
+    ),
   })
   .refine((cfg) => cfg.NODE_ENV !== 'production' || cfg.JWT_SECRET !== DEV_JWT_FALLBACK, {
     message: 'JWT_SECRET must be overridden in production',
