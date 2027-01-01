@@ -13,6 +13,19 @@ export type { RateLimitDecision, RateLimiterPort } from './rateLimiterPort.js';
 export type { ReadinessProbePort } from './readinessPort.js';
 export type { RealtimeEvent, RealtimeEventBusPort, RealtimeEventHandler } from './realtimePort.js';
 export type {
+  CreateJobOpeningInput,
+  CreateLatexResumeInput,
+  FetchedJobPage,
+  JobOpeningRepositoryPort,
+  JobPageFetcherPort,
+  LatexResumeRepositoryPort,
+  LlmJdExtractorPort,
+  UpdateJobOpeningInput,
+  UpdateLatexResumeInput,
+  UpsertUserProfileInput,
+  UserProfileRepositoryPort,
+} from './jobPorts.js';
+export type {
   AlertHitQueryOptions,
   AlertHitRepositoryPort,
   AlertRuleRepositoryPort,

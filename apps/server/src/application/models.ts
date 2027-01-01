@@ -112,3 +112,65 @@ export interface AlertHitRecord {
   readonly isRead: boolean;
   readonly createdAt: Date;
 }
+
+export type JobStatus = 'SAVED' | 'APPLIED' | 'SKIPPED';
+export type JobType = 'INTERNSHIP' | 'FULL_TIME' | 'PART_TIME' | 'CONTRACT' | 'UNKNOWN';
+export type WorkMode = 'REMOTE' | 'HYBRID' | 'ONSITE' | 'UNKNOWN';
+export type ExtractorSource = 'HEURISTIC' | 'LLM' | 'HYBRID';
+
+export interface UserProfileRecord {
+  readonly id: string;
+  readonly userId: string;
+  readonly gradYear: number | null;
+  readonly degree: string | null;
+  readonly branch: string | null;
+  readonly cgpa: number | null;
+  readonly cgpaScale: number | null;
+  readonly preferredLocations: readonly string[];
+  readonly targetRoles: readonly string[];
+  readonly openToUnpaid: boolean;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+}
+
+export interface LatexResumeRecord {
+  readonly id: string;
+  readonly userId: string;
+  readonly name: string;
+  readonly contentTex: string;
+  readonly isDefault: boolean;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+}
+
+export interface JobOpeningRecord {
+  readonly id: string;
+  readonly userId: string;
+  readonly clusterId: string | null;
+  readonly sourceUrl: string | null;
+  readonly canonicalSourceUrl: string | null;
+  readonly applyUrl: string | null;
+  readonly roleTitle: string;
+  readonly company: string | null;
+  readonly jobType: JobType;
+  readonly workMode: WorkMode;
+  readonly location: string | null;
+  readonly eligibleBatches: readonly number[];
+  readonly degreeHints: readonly string[];
+  readonly minCgpa: number | null;
+  readonly cgpaScale: number | null;
+  readonly compensation: string | null;
+  readonly isUnpaid: boolean;
+  readonly duration: string | null;
+  readonly deadline: string | null;
+  readonly requiredSkills: readonly string[];
+  readonly preferredSkills: readonly string[];
+  readonly summaryBullets: readonly string[];
+  readonly rawText: string;
+  readonly extractorSource: ExtractorSource;
+  readonly fetchWarning: string | null;
+  readonly status: JobStatus;
+  readonly notes: string | null;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+}
